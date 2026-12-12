@@ -4,6 +4,9 @@ Tipo: de alcance (no sistemática) · Fecha: 2026-12-12 · Ventana: sin límite 
 diciembre de 2026 · Bases: OpenAlex, arXiv, Crossref, Semantic Scholar (solo citas) y búsqueda
 web
 
+Dos pasadas el mismo día. La segunda siguió las citas de Moussa y Sardana y cubrió la incertidumbre
+(I4), que faltaba.
+
 ## Pregunta
 
 ¿Qué partes de JSP ya estaban publicadas, cuáles no aparecieron y qué resultados de I1 a I6
@@ -21,7 +24,11 @@ coinciden o chocan con lo medido por otros?
    un límite de cómputo que paga repetir el entrenamiento y evaluar.
 4. **El acrónimo JIC estaba ocupado** por el *jump information criterion* (Biometrika, 2015).
    Por eso el criterio se llama ahora JSP (Joule Shadow Price).
-5. **Lo que no apareció** es la combinación: riesgo fuera de muestra por ejemplo, energía medida
+5. **La regla de I4 también existe.** El error estándar pareado con desempate por simplicidad es la
+   regla *modificada* de un error estándar (Yates et al. 2021), y Kohyarnejadfard y Reavie (4 de
+   diciembre de 2026) ya desempatan por costo de cómputo. Lo que cambia en I4 es que se aplica a
+   r̂ + μ·C con energía medida.
+6. **Lo que no apareció** es la combinación: riesgo fuera de muestra por ejemplo, energía medida
    de todo el ciclo de vida y μ calculado como dual de un presupuesto declarado, aplicada a elegir
    modelo, ejecución y arquitectura.
 
@@ -72,6 +79,14 @@ lineal porque su presupuesto es aditivo, y exige declarar B y N_inf. Son dos pre
 "qué punto es razonable si no sé el uso" contra "qué conviene con este presupuesto". Las envolventes
 no coinciden, porque una vive en (ln C, ln ε) y la otra en (C, r̂).
 
+**Con presupuesto e incertidumbre, lo más cercano es Khosravi y Huo (2026, preprint) [S].** Asignan un
+LLM a cada tipo de trabajo maximizando calidad con un presupuesto de uso: es una mochila entera, no un
+LP. Su pregunta es si la elección es la misma en toda tabla de calidad compatible con la evidencia, y
+la contestan con dos soluciones del mismo problema: la estimada y la más desfavorable. Si coinciden, la
+decisión está resuelta aunque la tabla no lo esté. Casi nunca coinciden: 1 de 210 casos con el ancho
+de error que miden en datos reales. Advierten también que un modelo eficiente dentro de la envolvente
+queda fuera del alcance de un Lagrangiano, que es la brecha de JSP. No cuentan entrenamiento ni energía.
+
 **La geometría es clásica.** Provost y Fawcett (2001) [R] comparan clasificadores con la envolvente
 convexa de la curva ROC cuando los costos son inciertos. En LLMs, RouterBench (Hu et al. 2024) [S]
 usa la envolvente no decreciente en (costo, calidad) y un "Zero router" que mezcla modelos al azar
@@ -117,6 +132,25 @@ Confianza: alta.
   de I6 con latencia en vez de Joules y con los datos de entrenamiento fijos (10 mil millones de
   tokens), así que no hay balance entre entrenar y usar. Su ley sí ve la forma y favorece modelos
   anchos y poco profundos. La de I6 no la ve, y ahí "que gane lo ancho" no quedó demostrado.
+- **Bian et al. (2025, ICML) [R] y Bian et al. (2026, ICLR) [S]** son la línea arbitrada más cercana a I6.
+  El primero mete la forma del modelo a la ley de escala (63 modelos) y encuentra que los anchos y poco
+  profundos bajan la latencia sin perder precisión. El segundo fija las capas y ajusta ancho, proporción
+  entre MLP y atención, y GQA con más de 200 modelos. Los dos miden latencia o rendimiento, no energía,
+  y el segundo fija parámetros y tokens, así que no reparte entre entrenar y usar.
+  - **Una crítica que también nos toca:** el segundo descarta a Sardana porque pide estimar los tokens
+    de toda la vida del modelo, y lo llama impráctico. JSP pide lo mismo con N_inf. La respuesta es la
+    sección 3 de I4 (N_inf como distribución con una regla declarada) y los cruces de I3.
+- **Yun et al. (2024, preprint) [S, introducción]** ya usan dos presupuestos a la vez en modelos de
+  expertos: uno de entrenamiento y un costo por token. Es antecedente de la forma con K recursos, sin
+  precios ni dual.
+- **Chen et al. (2025, EMNLP) [S, introducción]** eligen GQA y tamaño juntos según la longitud de
+  contexto, en FLOPs y memoria. Con contexto largo conviene menos atención y más modelo. Coincide con
+  I6, donde GQA solo ahorra con contexto largo; ellos no miden energía.
+- **D'Ambrosia et al. (2026, IEEE JSAIT) [S, sección VI]** maximizan ingreso por uso menos costo de energía
+  de entrenar, en regresión lineal de un parámetro y con el límite de Landauer. Es el único encontrado
+  que pone en la misma fórmula error de generalización y energía en Joules, pero con precio externo y
+  energía teórica. **Su demanda de uso depende de la calidad del modelo; en JSP, N_inf no depende de r̂.**
+  Es un supuesto de JSP que no estaba escrito (ya está en I4, sección 5).
 - **Fahim y Karim (2026) [R]** también proponen una ley con profundidad y ancho separados y
   recomiendan crecer más en ancho. Es la dirección natural si se amplía la ley de I6.
 - **Hao y Merrill (2026) [R]** maximizan la ganancia de una empresa que entrena LLMs con leyes de
@@ -171,8 +205,9 @@ Confianza: alta en la forma; baja en trasladar coeficientes entre equipos.
   decir siempre: contra bf16, modelos chicos, RTX 3060.
 - **Tope de potencia:** McDonald et al. (2022) [R] reportan 15 % menos energía al entrenar con poco
   tiempo extra. I2 midió 28 a 31 % en inferencia. Misma dirección.
-- **CPU:** medir CPU y DRAM además de GPU tiene precedente (Niu et al. 2025, citado por Niu et al.
-  2026; no se leyó). SIMPLE, Niu et al. 2026 y Chkir et al. solo miden la GPU. La advertencia de I5b
+- **CPU:** medir CPU y DRAM además de GPU tiene precedente: Niu et al. (2025) [R] separan GPU, CPU y DRAM
+  en la carga del modelo y en la generación, en un nodo con dos H100. Falta el texto completo para
+  comparar proporciones con I5b. SIMPLE, Niu et al. 2026 y Chkir et al. solo miden la GPU. La advertencia de I5b
   (el CPU es 48 a 76 % al decodificar en esta máquina) aplica a comparaciones con esos números.
 - **"FLOPs no es energía"** lo sostienen también Chung et al. (2026) [S] con 46 modelos: la energía
   depende de memoria y utilización. Es consenso, no hallazgo.
@@ -207,6 +242,43 @@ Descartados:
   y el WIC de Ishiguro y Sakamoto (1991). Además, el watt es potencia y aquí se paga energía.
 - **EIC**: ya es el *extended information criterion* (Ishiguro, Sakamoto y Kitagawa, 1997).
 
+**Nombre cercano:** "The shadow price of reasoning" (Wan et al. 2026, ICML) [S, secciones 1 y 4] reparte
+tokens entre consultas con un precio sombra global. Usa la misma idea económica con otra decisión:
+cuánto razonar en cada consulta, no qué modelo elegir. No choca, pero hay que citarlo.
+
+### 7. Incertidumbre de la decisión (I4)
+
+- **La regla con error pareado ya tiene nombre.** Yates et al. (2021) [R] y su guía de 2023 [S,
+  secciones sobre la regla] señalan que el umbral original de Breiman, el error estándar del mejor
+  modelo, ignora que los puntajes de los modelos están correlacionados y sobreestima la diferencia. Su
+  regla *modificada* usa el error de la diferencia. Es lo que hace `jsp_ties` con μ = 0. Lo propio de
+  JSP es sumar μ·C con su error y usar los Joules como medida de simplicidad.
+- **Desempatar por costo también existe.** Kohyarnejadfard y Reavie (2026, preprint) [S, resumen y
+  secciones de costo] comparan 17 modelos de series de tiempo con pruebas pareadas: cuatro no se
+  distinguen y su costo va de 2.3 a 3,404 segundos de cómputo por 1,000 series. Concluyen que "cuando
+  la precisión no separa a los líderes, decide el costo". Usan segundos y dejan el preentrenamiento como
+  costo hundido, igual que I5.
+- **La regla tiene un precio conocido.** Chen y Yang (2021) [R]: ayuda a elegir variables, pero suele
+  predecir peor que tomar el mínimo, y su error estimado con validación cruzada puede desviarse de 50
+  a 100 %. Lo segundo no aplica directo a I4, que usa una sola partición de validación. Lo primero sí:
+  elegir el barato cede algo de r̂ en promedio, y JSP lo acepta a propósito.
+- **Empatar no es lo mismo que no poder descartar.** El conjunto de confianza de Hansen et al. (2011) [R]
+  contiene al mejor modelo con una confianza dada, y cuenta que el ganador es estimado y que se
+  comparan muchos. Zhang et al. (2024, preprint) [S, introducción] hacen lo mismo con empates
+  múltiples y sugieren escoger dentro del conjunto por costo. El umbral z = 1 no da esa garantía: es
+  una tolerancia. La comparación con los datos de EO está en I4, sección 1.4.
+- **La aproximación normal puede fallar justo en los empates.** Sivula et al. (2025) [S, introducción]: si
+  dos modelos predicen casi lo mismo, hay datos atípicos o pocas observaciones, el error de la
+  diferencia puede ser asimétrico. En EO se comprobó y no pasa (I4, sección 1.4).
+- **Una sola partición subestima la variación.** Bouthillier et al. (2021) [S, introducción y conclusiones]
+  recomiendan mover todas las fuentes a la vez (semilla, datos, búsqueda) y usar varias particiones
+  en vez de una fija. I4 movió la semilla y remuestreó la validación, pero no cambió la partición.
+- **TPE contra NSGA-II:** Ozaki et al. (2022) [R] proponen el TPE multiobjetivo y reportan que aproxima
+  mejor el frente que los métodos existentes. I4 va en la misma dirección.
+
+Confianza: alta en que las piezas estadísticas son conocidas; media en que no se hayan combinado con
+el dual de un presupuesto de energía.
+
 ## Qué se puede afirmar y qué no
 
 | No afirmar | Afirmar |
@@ -215,6 +287,9 @@ Descartados:
 | "Primera ley de escala que incluye el uso" | Pasa el balance de Sardana et al. a Joules medidos y deja que la forma cambie el costo |
 | "Nueva derivación desde MDL" | Lectura con precio de un MDL con cómputo acotado, afín a Finzi et al. |
 | "Nuevo modelo físico de energía" | El término por operación es necesario en una GPU de consumo con PyTorch |
+| "Regla nueva para desempatar por energía" | Aplica la regla modificada de un error estándar a r̂ + μ·C, con Joules como simplicidad |
+| "Los que empatan son indistinguibles" | z = 1 es una tolerancia; el conjunto de confianza puede ser mucho mayor (smoking, 15 contra 2) |
+| "Primera elección de arquitectura con costo de uso" | Pasa la línea de Bian et al. de latencia a Joules de ciclo de vida y comprueba la predicción |
 | "No hay fuente del ahorro de FlashAttention" | Tian et al. miden 23 a 40 % en modelos completos; I1 aísla la operación |
 
 Sin precedente encontrado, con la reserva de que la búsqueda fue de alcance:
@@ -225,14 +300,18 @@ Sin precedente encontrado, con la reserva de que la búsqueda fue de alcance:
 
 ## Huecos y limitaciones
 
-- No se buscó en Google Scholar (solo se puede a mano), ni en IEEE o ACM directamente, ni en SciELO o
-  Redalyc. Falta esa pasada antes de publicar.
+- No se buscó en Google Scholar (solo se puede a mano), ni en IEEE, ACM, SciELO o Redalyc
+  directamente. Lo principal que se esperaba de Scholar, quién cita a Moussa y a Sardana, se cubrió con
+  OpenAlex y Semantic Scholar. En español se hicieron tres consultas en OpenAlex: solo tesis y artículos
+  que miden consumo, ninguno con un criterio.
+- Las citas de Sardana (236 en OpenAlex, 204 en Semantic Scholar) se cribaron por título, y solo se
+  abrieron las pertinentes.
 - La búsqueda en arXiv fue sobre resúmenes: un criterio equivalente con otro vocabulario pudo quedar
   fuera. Moussa apareció así, por una búsqueda web y no por las consultas con palabras clave.
-- No se revisó literatura de la parte de incertidumbre (I4): empates pareados con desempate por costo
-  y bootstrap de la decisión.
-- No se leyeron los dos trabajos previos de los que dependen otros: Ignatov 2026a (SSRN, un solo
-  recurso) y Niu et al. 2025 (CPU y DRAM).
+- Dos textos completos siguen sin leerse porque SSRN y ACM no dejan descargarlos por programa: Ignatov
+  2026a (doi:10.2139/ssrn.7683960) y Niu et al. 2025 (doi:10.1145/3757892.3757900). Hay que abrirlos en
+  el navegador. De Ignatov 2026a se sabe lo que resume su continuación: un recurso, precio λ = α/2 y peor
+  caso de un bit; es el caso N = 1 del trabajo que sí se leyó.
 - El cribado lo hizo una sola lectura, sin doble revisión.
 
 ## Referencias
@@ -241,6 +320,36 @@ Los DOI se comprobaron en Crossref, y los identificadores de arXiv contra su fic
 
 **Artículos y memorias arbitradas**
 
+- Bian, S., Yan, M. y Venkataraman, S. (2025). Scaling inference-efficient language models. *ICML*,
+  PMLR 267. arXiv:2501.18107.
+- Bian, S., Yu, T., Venkataraman, S. y Park, Y. (2026). Scaling laws meet model architecture: toward
+  inference-efficient LLMs. *ICLR*. arXiv:2510.18245.
+- Bouthillier, X. et al. (2021). Accounting for variance in machine learning benchmarks. *MLSys*.
+  arXiv:2103.03098.
+- Chen, Y., Wu, Y., Song, C. et al. (2025). Cost-optimal grouped-query attention for long-context
+  modeling. *EMNLP*. doi:10.18653/v1/2025.emnlp-main.272. arXiv:2503.09579.
+- Chen, Y. y Yang, Y. (2021). The one standard error rule for model selection: does it work? *Stats*,
+  4(4), 868-892. doi:10.3390/stats4040051
+- D'Ambrosia, S. H., Daniels, S. M., DeWeese, M. R. y Sahai, A. (2026). The thermodynamic costs of simple
+  linear regression. *IEEE Journal on Selected Areas in Information Theory*.
+  doi:10.1109/jsait.2026.3732971. arXiv:2605.19195.
+- Hansen, P. R., Lunde, A. y Nason, J. M. (2011). The model confidence set. *Econometrica*, 79(2),
+  453-497. doi:10.3982/ECTA5771
+- Niu, C., Zhang, W., Zhao, Y. y Chen, Y. (2025). Energy efficient or exhaustive? Benchmarking power
+  consumption of LLM inference engines. *ACM SIGEnergy Energy Informatics Review*, 5(2), 56-62.
+  doi:10.1145/3757892.3757900 (solo resumen).
+- Ozaki, Y., Tanigaki, Y., Watanabe, S., Nomura, M. y Onishi, M. (2022). Multiobjective tree-structured
+  Parzen estimator. *JAIR*, 73, 1209-1250. doi:10.1613/jair.1.13188
+- Sivula, T., Magnusson, M., Matamoros, A. A. y Vehtari, A. (2025). Uncertainty in Bayesian
+  leave-one-out cross-validation based model comparison. *Bayesian Analysis*, en línea.
+  doi:10.1214/25-BA1569. arXiv:2008.10296.
+- Wan, X., Zhu, S., Cai, J. et al. (2026). The shadow price of reasoning: economic perspective on optimal
+  budget allocation for LLMs. *ICML*, PMLR 306. arXiv:2606.03092.
+- Yates, L. A., Aandahl, Z., Richards, S. A. y Brook, B. W. (2023). Cross validation for model selection:
+  a review with examples from ecology. *Ecological Monographs*, 93(1), e1557. doi:10.1002/ecm.1557.
+  arXiv:2203.04552.
+- Yates, L. A., Richards, S. A. y Brook, B. W. (2021). Parsimonious model selection using information
+  theory: a modified selection rule. *Ecology*, 102(10), e03475. doi:10.1002/ecy.3475
 - Agarwal, A., Duchi, J. C., Bartlett, P. L. y Levrard, C. (2011). Oracle inequalities for
   computationally budgeted model selection. *COLT*. Se leyó la versión extendida: Agarwal, Bartlett y
   Duchi (2012), Oracle inequalities for computationally adaptive model selection, arXiv:1208.0129.
@@ -266,6 +375,14 @@ Los DOI se comprobaron en Crossref, y los identificadores de arXiv contra su fic
 
 **Preprints y tesis** (si alguno ya salió en revista o congreso, falta actualizarlo)
 
+- Khosravi, H. y Huo, X. (2026). Which LLM for which work? Budgeted model allocation under uncertain
+  evaluation. arXiv:2608.29560.
+- Kohyarnejadfard, I. y Reavie, V. (2026). Cost-aware benchmarking of local, global, and foundation
+  models for time series forecasting. arXiv:2612.08361.
+- Yun, L., Zhuang, Y., Fu, Y. et al. (2024). Toward inference-optimal mixture-of-expert large language
+  models. arXiv:2404.02852.
+- Zhang, T., Lee, H. y Lei, J. (2024). Winners with confidence: discrete argmin inference with an
+  application to model selection. arXiv:2408.02060.
 - Basta, P. (2026). Towards green AI: evaluating energy efficiency for quantized LLM inference.
   Tesis. arXiv:2610.17531.
 - Bornschein, J., Visin, F. y Osindero, S. (2020). Small data, big decisions: model selection in the
@@ -336,5 +453,30 @@ primeros. Los totales de OpenAlex son de texto libre y por eso son grandes.
 | Web | selección con presupuesto de energía, multiplicador y número de predicciones | | Moussa |
 | Web | arquitectura de Transformer que minimiza la energía de entrenamiento | | Fahim y Karim |
 | Semantic Scholar | trabajos que citan arXiv:2301.05287 | 2 | ninguno de aprendizaje automático |
+
+Segunda pasada. En OpenAlex, los 7 a 9 primeros.
+
+| Base | Consulta | Total | Qué aportó |
+|---|---|---:|---|
+| OpenAlex | trabajos que citan a Moussa 2023 | 2 | confirma: química semiempírica |
+| OpenAlex | trabajos que citan a Sardana et al. | 236 | Bian; Chen (GQA); D'Ambrosia; Ignatov 2026a |
+| Semantic Scholar | trabajos que citan arXiv:2401.00448 | 204 | Yun; los mismos |
+| OpenAlex | trabajos que citan a Ignatov 2026a | 1 | su continuación |
+| OpenAlex | `one standard error rule model selection cross-validation` | 739,085 | Chen y Yang; Yates 2021 y 2023 |
+| OpenAlex | `leave-one-out cross-validation uncertainty model comparison elpd difference` | 1,380 | Sivula |
+| OpenAlex | `model confidence set` | 4,759,412 | Hansen |
+| OpenAlex | `confidence interval cross-validation winner argmin inference` | 372 | Zhang |
+| OpenAlex | `cheapest model statistically indistinguishable from best hyperparameter selection` | 364 | Kohyarnejadfard y Reavie |
+| OpenAlex | `chance constrained budget uncertain demand model selection inference volume` | 4,535 | Khosravi y Huo |
+| OpenAlex | `random seed variance deep learning benchmark model comparison` | 91,278 | Bouthillier |
+| OpenAlex | `multiobjective tree-structured Parzen estimator NSGA-II hypervolume` | 87 | Ozaki |
+| OpenAlex | `knapsack LLM model selection budget quality cost energy per query` | 141 | Wan |
+| OpenAlex, en español | `selección de modelos costo computacional energía aprendizaje automático` | 3,306 | |
+| OpenAlex, en español | `consumo energético entrenamiento modelos aprendizaje profundo eficiencia` | 2,838 | solo mediciones |
+| OpenAlex, en español | `criterio de información selección de modelos costo` | 194,776 | |
+| arXiv | `abs:"statistically indistinguishable" AND abs:energy AND abs:"model selection"` | 3 | |
+| arXiv | `abs:"shadow price" AND abs:energy AND abs:"inference"` | 1 | |
+| arXiv | `abs:"lifecycle" AND abs:energy AND abs:"model selection" AND abs:"training and inference"` | 0 | |
+| arXiv | `abs:"scaling law" AND abs:joules` | 3 | |
 
 Se omiten unas 30 consultas que no aportaron trabajos nuevos.

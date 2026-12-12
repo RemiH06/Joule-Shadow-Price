@@ -55,7 +55,8 @@ no entra.
 Un candidato **empata** con el ganador si Δ_i ≤ z·EE, con z = 1 por defecto
 (`jsp_ties`). La regla de un error estándar (Breiman, Friedman, Olshen y Stone 1984;
 Hastie, Tibshirani y Friedman 2009, sección 7.10) elige, entre los que empatan, el más
-simple; aquí, el más barato (`cheapest_tied`). Es la forma explícita de la preferencia de
+simple; aquí, el más barato (`cheapest_tied`). Usar el error de la diferencia, y no el del mejor
+modelo como en la regla original, es la regla *modificada* de Yates, Richards y Brook (2021). Es la forma explícita de la preferencia de
 diseño del proyecto: cuando la diferencia en riesgo no se distingue del ruido, decide la
 energía.
 
@@ -130,6 +131,29 @@ Para usar `jsp_ties` con semilla, el EE de la semilla se suma como un término m
 función acepta `cost_se` y no un término de semilla; con DE de semilla conocidas, la
 corrección se hace sobre `Tie.se` como arriba (`i4_resumen.semillas`). No se agrega a la
 librería mientras no haya un segundo uso.
+
+### 1.4 Empate contra conjunto de confianza
+
+El umbral z = 1 es una tolerancia, no una prueba: no cuenta que el ganador también es estimado ni que
+se comparan 100 modelos. El conjunto de confianza de modelos (Hansen, Lunde y Nason 2011) sí, y
+responde otra pregunta: a cuáles no se puede descartar como el mejor. Se calculó con μ = 0, estadístico
+por pares, 1,000 remuestras y solo el ruido de la muestra de validación (`i4_resumen.confianza`):
+
+| | Empatan con z = 1 | Conjunto al 95 % | El más barato del conjunto |
+|---|---|---|---|
+| smoking | 2 (mlp0, mlp45) | 15 de 100 | mlp29: 53 J, Δ = 0.0079 |
+| IMDb | 4 (mlp16 y tres distilbert) | los mismos 4 | mlp16: 106 J |
+
+- **En IMDb las dos reglas coinciden**, así que la elección de mlp16 no depende del umbral.
+- **En smoking el empate es mucho más estricto.** La regla de un error estándar elige mlp45 (82 J), y
+  los datos no descartan a mlp29, que gasta 35 % menos y pierde 0.008 nats. No es un error de la regla:
+  z fija cuánto riesgo se acepta ceder. Pero "empata" no debe leerse como "lo demás es peor con
+  seguridad".
+
+Sivula et al. (2025) advierten que el error de la diferencia puede ser asimétrico cuando dos modelos
+predicen casi lo mismo, que es el caso de un empate. Aquí no afecta: con 5,000 y 8,354 ejemplos, la
+asimetría de la media de la diferencia es de 0.07 o menos en los 8 modelos más cercanos al ganador.
+Con cientos de ejemplos habría que revisarlo.
 
 ## 2. Bootstrap de la decisión completa
 
@@ -252,7 +276,8 @@ semilla significa cosas distintas en cada muestreador, pero da el conteo).
   hipervolumen en log E premia justo ese extremo barato.
 - **Para JSP importa la parte barata de la frontera**, que es donde cae el presupuesto
   cuando μ es grande. Con presupuestos de decenas de trials, TPE es la opción por defecto.
-  No se probó NSGA-II con más trials ni con otra población.
+  No se probó NSGA-II con más trials ni con otra población. Coincide con Ozaki et al. (2022), que
+  proponen el TPE multiobjetivo y reportan mejores frentes que los métodos previos.
 
 ## 5. Supuestos de uso (punto 14)
 
@@ -262,7 +287,8 @@ Lo que JSP supone de quien lo usa, con la parte formal que lo respalda:
    solo la media: sin ellas no hay error pareado ni bootstrap (EO tuvo que reentrenar 200
    trials para recuperarlas). `aic_risk` queda como chequeo, no como sustituto (EO).
 2. **Empates explícitos.** Reportar el conjunto de empate con z = 1 y elegir con la regla
-   de un error estándar. Con μ del LP y B entre vértices, los dos vecinos empatan
+   de un error estándar. Declarar z: es una tolerancia de riesgo, no un nivel de confianza
+   (sección 1.4). Con μ del LP y B entre vértices, los dos vecinos empatan
    exactamente (I3, sección 3.2); la regla elige el más barato, que es el que cabe.
 3. **Semilla.** Su DE es del orden del EE pareado (sección 1.3): sumarla al EE de la
    diferencia, estimada con unas cuantas semillas de los modelos cercanos al ganador, no de
@@ -279,7 +305,12 @@ Lo que JSP supone de quien lo usa, con la parte formal que lo respalda:
    magnitud cuando la frontera es plana cerca de B.
 7. **Búsqueda.** TPE por defecto con decenas de trials (sección 4); comparar búsquedas solo
    con energía medida en una misma sesión.
-8. **Fuera de alcance:** reentrenamiento periódico (punto 5: C = R·E_train + e_inf·Σ N_t,
+8. **N_inf no depende de r̂.** Un modelo mejor podría usarse más, y entonces el costo de uso subiría
+   con la calidad. D'Ambrosia et al. (2026) modelan esa demanda en regresión lineal. Aquí N_inf es
+   el mismo para todos los candidatos.
+9. **Una sola partición de validación.** El bootstrap remuestrea ejemplos de esa partición; no
+   mide cuánto cambiaría todo con otra (Bouthillier et al. 2021 recomiendan varias).
+10. **Fuera de alcance:** reentrenamiento periódico (punto 5: C = R·E_train + e_inf·Σ N_t,
    con costo de cambio), y una distribución conjunta de N_inf y del riesgo futuro (deriva
    de datos).
 
@@ -298,6 +329,18 @@ python pixilate/i4_resumen.py
 
 ## Referencias
 
+- Yates, L. A., Richards, S. A. y Brook, B. W. (2021). Parsimonious model selection using
+  information theory: a modified selection rule. *Ecology* 102(10), e03475.
+- Hansen, P. R., Lunde, A. y Nason, J. M. (2011). The model confidence set.
+  *Econometrica* 79(2), 453-497.
+- Sivula, T. et al. (2025). Uncertainty in Bayesian leave-one-out cross-validation based
+  model comparison. *Bayesian Analysis*. doi:10.1214/25-BA1569
+- Bouthillier, X. et al. (2021). Accounting for variance in machine learning benchmarks.
+  *MLSys*.
+- Ozaki, Y. et al. (2022). Multiobjective tree-structured Parzen estimator. *JAIR* 73,
+  1209-1250.
+- D'Ambrosia, S. H. et al. (2026). The thermodynamic costs of simple linear regression.
+  *IEEE JSAIT*. doi:10.1109/jsait.2026.3732971
 - Breiman, L., Friedman, J., Olshen, R. y Stone, C. (1984). *Classification and
   Regression Trees*. Wadsworth. (Regla de un error estándar.)
 - Hastie, T., Tibshirani, R. y Friedman, J. (2009). *The Elements of Statistical

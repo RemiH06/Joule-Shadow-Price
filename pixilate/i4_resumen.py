@@ -10,6 +10,8 @@ de EO en `tutorial/eo/`:
    empatan, contra el error pareado de validación.
 4. N_inf incierto en smoking con presupuesto de vida de 300 J.
 5. Hipervolumen de TPE y NSGA-II con cinco semillas.
+6. Conjunto de confianza de modelos (Hansen, Lunde y Nason 2011) contra el grupo de empate,
+   y asimetría de la diferencia pareada (aviso de Sivula et al. 2025).
 """
 
 from __future__ import annotations
@@ -94,6 +96,41 @@ def empates(dataset: str, dev: np.ndarray, df: pd.DataFrame, cv: pd.Series) -> N
     print(f"-- bootstrap (1000, ejemplos + energía): μ 90 % en [{lo:.4g}, {hi:.4g}] (punto {sp.mu:.4g})")
     print(res.head(10).to_string(index=False))
     res.to_csv(I4 / f"bootstrap-{dataset}.csv", index=False)
+
+
+def confianza(dataset: str, dev: np.ndarray, df: pd.DataFrame, n_boot: int = 1000) -> None:
+    """
+    Conjunto de confianza con μ = 0: estadístico de rango (t por pares), eliminación
+    secuencial y bootstrap de ejemplos. A diferencia de z = 1, cubre que el ganador también
+    es estimado y que se comparan muchos modelos.
+    """
+    n, k = dev.shape
+    nombres, costos, media = list(df["nombre"]), df["e_train"].to_numpy(), dev.mean(0)
+    w = int(media.argmin())
+    cerca = np.argsort(media)[1:9]
+    d = dev[:, cerca] - dev[:, [w]]
+    asim = ((d - d.mean(0)) ** 3).mean(0) / d.std(0) ** 3 / math.sqrt(n)
+    print(f"\n-- {dataset}: asimetría de la media de la diferencia, 8 más cercanos a {nombres[w]}: "
+          f"|máx| {np.abs(asim).max():.3f}")
+
+    rng = np.random.default_rng(0)
+    boot = rng.multinomial(n, np.full(n, 1 / n), size=n_boot) / n @ dev - media
+    dif = media[:, None] - media[None, :]
+    ee = np.sqrt(np.stack([(boot[:, [i]] - boot).var(0) for i in range(k)]))
+    np.fill_diagonal(ee, np.inf)
+    t = dif / ee
+    # n_boot × k × k no cabe cómodo en memoria: se acumula por remuestra.
+    for alfa in (0.05, 0.10):
+        vivos = np.arange(k)
+        while len(vivos) > 1:
+            sub = np.ix_(vivos, vivos)
+            rango = np.array([(np.abs(b[vivos, None] - b[None, vivos]) / ee[sub]).max() for b in boot])
+            if (rango >= t[sub].max()).mean() >= alfa:
+                break
+            vivos = np.delete(vivos, t[sub].max(1).argmax())
+        orden = vivos[np.argsort(costos[vivos])]
+        print(f"   {1 - alfa:.0%}: {len(vivos)} de {k} modelos; los más baratos: "
+              + ", ".join(f"{nombres[i]} ({costos[i]:.0f} J, Δ {media[i] - media[w]:.4f})" for i in orden[:4]))
 
 
 def semillas(dataset: str, dev: np.ndarray, df: pd.DataFrame) -> None:
@@ -186,6 +223,7 @@ if __name__ == "__main__":
         dev, df = matriz(ds)
         empates(ds, dev, df, cv_energia(ds))
         semillas(ds, dev, df)
+        confianza(ds, dev, df)
     n_inf()
     for ds in ("smoking", "imdb"):
         muestreadores(ds)

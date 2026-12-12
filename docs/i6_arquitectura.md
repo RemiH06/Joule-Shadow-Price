@@ -241,5 +241,6 @@ remuestras en que cada corrida de 200M es vértice, con el ruido de 5.8 % en e_i
 - La potencia del paquete es una estimación del SMU y la DRAM no se mide (I5b).
 - **El método tiene antecedentes** (`literatura.md`). Sardana et al. (2024) ya suman entrenamiento y
   uso, en FLOPs y dólares, y Sun et al. (2026, arXiv:2602.10377) ya eligen arquitectura cruzando una
-  ley de pérdida con un modelo de latencia. Lo que no apareció es hacerlo en Joules medidos de
+  ley de pérdida con un modelo de latencia. Bian et al. (ICML 2025, ICLR 2026) meten la forma del modelo a
+  la ley de escala y optimizan latencia o rendimiento. Lo que no apareció es hacerlo en Joules medidos de
   entrenamiento más uso y entrenar después lo elegido para comprobarlo.

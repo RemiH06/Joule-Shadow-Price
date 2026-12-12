@@ -307,4 +307,4 @@ python pixilate/i4_resumen.py
 - Ben-Tal, A., El Ghaoui, L. y Nemirovski, A. (2009). *Robust Optimization*. Princeton
   University Press.
 
-Referencias escritas de memoria: verificar en Scholar antes de citarlas.
+Datos bibliográficos comprobados en Crossref el 2026-12-12.

@@ -262,6 +262,20 @@ precio. Los límites duros por instancia (VRAM, latencia máxima por petición) 
 
 ---
 
+### 2.8 Qué parte ya existía
+
+La revisión del 2026-12-12 (`literatura.md`) encontró antecedentes de las dos mitades:
+
+- **El Lagrangiano de un presupuesto de cómputo sobre un criterio tipo AIC** es de Moussa (2023), que
+  también mezcla dos modelos al azar para cumplir el presupuesto y usa la envolvente convexa.
+- **El MDL con cómputo acotado que paga repetir el entrenamiento y evaluar** es de Finzi et al. (2026),
+  con FLOPs y con la descripción del modelo dentro del código.
+- **Minimizar entrenamiento más uso** es de Sardana et al. (2024), a calidad fija y en FLOPs o dólares.
+
+Lo propio de esta sección es unirlas: riesgo precuencial sin $|p|$, costo de ciclo de vida en Joules
+medidos y μ como dual de un presupuesto declarado. La sección 3 es dualidad de programación lineal
+aplicada a ese problema.
+
 ## 3. Análisis sobre la envolvente
 
 Resultados formales sobre un conjunto finito de candidatos, con $K = 1$. Las funciones de
@@ -476,11 +490,19 @@ No está implementado. La librería solo calcula los μ de la forma general (`sh
 - Claeskens, G. y Hjort, N. L. (2003). The focused information criterion. *JASA*, 98(464).
 - Dawid, A. P. (1984). Present position and potential developments: some personal views.
   Statistical theory, the prequential approach. *JRSS A*, 147(2).
+- Finzi, M., Qiu, S., Jiang, Y. et al. (2026). From entropy to epiplexity: rethinking information
+  for computationally bounded intelligence. arXiv:2601.03220 (preprint).
 - Grünwald, P. (2007). *The Minimum Description Length Principle*. MIT Press.
 - Levin, L. A. (1973). Universal sequential search problems. *Problems of Information
   Transmission*, 9(3).
+- Levin, L. A. (1984). Randomness conservation inequalities; information and independence in
+  mathematical theories. *Information and Control*, 61. (Definición publicada de Kt.)
+- Moussa, J. E. (2023). Model selection in atomistic simulation. *The Journal of Chemical
+  Physics*, 158(13), 134103.
 - Rissanen, J. (1984). Universal coding, information, prediction, and estimation. *IEEE
   Transactions on Information Theory*, 30(4).
+- Sardana, N., Portes, J., Doubov, S. et al. (2024). Beyond Chinchilla-optimal: accounting for
+  inference in language model scaling laws. *ICML*. arXiv:2401.00448.
 - Schmidhuber, J. (2002). The speed prior: a new simplicity measure yielding near-optimal
   computable predictions. *COLT 2002*.
 - Zou, H., Hastie, T. y Tibshirani, R. (2007). On the "degrees of freedom" of the lasso.

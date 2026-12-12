@@ -239,5 +239,7 @@ remuestras en que cada corrida de 200M es vértice, con el ruido de 5.8 % en e_i
 - **Energía en varias noches.** E_train de las MHA de (a) y de las GQA se midió en sesiones distintas.
   En e_inf se sabe cuánto importa (5.8 % por sesión, con solo dos sesiones); en E_train no.
 - La potencia del paquete es una estimación del SMU y la DRAM no se mide (I5b).
-- **Literatura sin revisar a fondo.** Falta comparar con las leyes de escala que incluyen el costo de
-  inferencia (Sardana et al., arXiv 2401.00448, por verificar) antes de afirmar qué es nuevo.
+- **El método tiene antecedentes** (`literatura.md`). Sardana et al. (2024) ya suman entrenamiento y
+  uso, en FLOPs y dólares, y Sun et al. (2026, arXiv:2602.10377) ya eligen arquitectura cruzando una
+  ley de pérdida con un modelo de latencia. Lo que no apareció es hacerlo en Joules medidos de
+  entrenamiento más uso y entrenar después lo elegido para comprobarlo.

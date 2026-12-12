@@ -60,7 +60,7 @@ def cargar(c: i6.Corrida, device: str):
 
 
 def tareas(m, device: str) -> dict[str, tuple]:
-    """Régimen → (función, tokens que cuenta)."""
+    """Régimen → (función, tokens que cuenta, la misma con una sola secuencia, secuencias del lote)."""
     val = i6.tokens("val")
     rng = np.random.default_rng(i6.SEMILLA)
 
@@ -71,10 +71,10 @@ def tareas(m, device: str) -> dict[str, tuple]:
     X = prompts(8, i6.CTX)
 
     @torch.inference_mode()
-    def prefill():
-        return m(input_ids=X, logits_to_keep=1, use_cache=False).logits
+    def prefill(ids=X):
+        return m(input_ids=ids, logits_to_keep=1, use_cache=False).logits
 
-    ts = {"prefill": (prefill, X.numel())}
+    ts = {"prefill": (prefill, X.numel(), lambda: prefill(X[:1]), len(X))}
     for p, b in REGIMENES_GEN:
         ids = prompts(b, p)
 
@@ -88,8 +88,8 @@ def tareas(m, device: str) -> dict[str, tuple]:
                                   min_new_tokens=NUEVOS, do_sample=False, eos_token_id=None, pad_token_id=0)
 
         if p > 32:  # con P = 32 el prefill es despreciable frente a 64 pasos de decodificación
-            ts[f"pre{p}x{b}"] = (pre, b * NUEVOS)  # por token generado, para restarlo directo de gen
-        ts[f"gen{p}x{b}"] = (gen, b * NUEVOS)
+            ts[f"pre{p}x{b}"] = (pre, b * NUEVOS, lambda pre=pre, ids=ids: pre(ids[:1]), b)  # por token generado, para restarlo directo de gen
+        ts[f"gen{p}x{b}"] = (gen, b * NUEVOS, lambda gen=gen, ids=ids: gen(ids[:1]), b)
     return ts
 
 
@@ -133,16 +133,15 @@ def medir(f, min_seconds: float, device: str, cpu) -> dict:
     return fila
 
 
-def contar(m, f, device: str) -> tuple[float, float, float, float]:
-    """FLOPs (eager), bytes y operaciones (sdpa) y memoria pico en GB de una llamada."""
-    if device == "cuda":  # eager con 64 × 960 en L12-d768 pide más que el tope; contar no mide energía
-        torch.cuda.set_per_process_memory_fraction(0.95)
+def contar(m, f, f_una, secuencias: int, device: str) -> tuple[float, float, float, float]:
+    """
+    FLOPs (eager), bytes y operaciones (sdpa) y memoria pico en GB de una llamada. Los FLOPs son
+    proporcionales al lote: se cuentan con una secuencia, porque eager con 64 × 960 en L12-d768 no
+    cabe en 12 GB (materializa las matrices de atención).
+    """
     m.set_attn_implementation("eager")
-    fl = count_torch_flops(f).total
+    fl = secuencias * count_torch_flops(f_una).total
     m.set_attn_implementation("sdpa")
-    if device == "cuda":
-        torch.cuda.empty_cache()
-        torch.cuda.set_per_process_memory_fraction(i6.TOPE_VRAM)
     by = count_torch_bytes(f)
     pico = 0.0
     if device == "cuda":
@@ -201,10 +200,10 @@ def main() -> None:
             continue
         ts = tareas(m, a.device)
         regs = [r for r in ts if not a.regimenes or r in a.regimenes]
-        conteos = {r: contar(m, ts[r][0], a.device) for r in regs}
+        conteos = {r: contar(m, ts[r][0], ts[r][2], ts[r][3], a.device) for r in regs}
         for rep in range(a.reps):
             for reg in regs[rep % len(regs):] + regs[: rep % len(regs)]:
-                f, n_tok = ts[reg]
+                f, n_tok = ts[reg][:2]
                 fl, by, ops, pico = conteos[reg]
                 filas.append({"corrida": c.nombre, "capas": c.capas, "d": c.d, "cabezas": c.cabezas, "kv": c.kv,
                               "regimen": reg, "rep": rep, "tokens": n_tok, "flops": fl, "bytes": by, "ops": ops,

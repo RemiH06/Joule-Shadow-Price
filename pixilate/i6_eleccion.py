@@ -16,7 +16,8 @@ Tres predicciones, cada una de una medición distinta:
 3. Rejilla de arquitecturas no entrenadas: la elegida y la rival por régimen, N_inf y B, marcando
    lo que extrapola (N, D o capas fuera de lo medido). De aquí sale qué entrenar en la fase (d).
 4. Fase (d): las 6 corridas que pidió (c) contra lo predicho con los modelos ajustados sin ellas;
-   e_inf solo si hay una sesión de inferencia posterior a la de la fase (b).
+   e_inf solo si hay una sesión de inferencia posterior a la de la fase (b), y entonces también
+   cuánto se repite entre sesiones y qué vértices de la envolvente aguantan ese ruido.
 """
 
 from __future__ import annotations
@@ -216,7 +217,46 @@ def seccion_rejilla(m: Modelo, runs: pd.DataFrame, regimenes: list[str], n_infs:
 
 # --- 4. fase (d) ------------------------------------------------------------------------------
 
-def seccion_validacion(m: Modelo, todas: pd.DataFrame, inf_d: pd.DataFrame | None, n_infs: list[float]) -> None:
+def por_token(inf: pd.DataFrame) -> pd.Series:
+    return (inf.total / inf.tokens).groupby([inf.capas, inf.d, inf.kv, inf.regimen]).first()
+
+
+def seccion_sesiones(m: Modelo, todas: pd.DataFrame, inf_b: pd.DataFrame, inf_d: pd.DataFrame, n_muestras: int = 400) -> None:
+    """Cuánto se repite e_inf entre las dos sesiones, qué se repite de GQA y qué vértices aguantan ese ruido."""
+    b, d = por_token(inf_b), por_token(inf_d)
+    q = (d / b).dropna()
+    q = q[q.index.get_level_values("regimen").isin(REGIMENES)]
+    por_reg = (q - 1).abs().groupby("regimen").mean() * 100
+    sigma = float(np.sqrt(np.mean(np.log(q) ** 2) / 2))      # ruido de una sola sesión
+    print(f"\n  Las mismas {len(q) // len(REGIMENES)} arquitecturas en las dos sesiones: diferencia media "
+          f"{(q - 1).abs().mean() * 100:.1f} %, máx {(q - 1).abs().max() * 100:.1f} %, sesgo {(q - 1).mean() * 100:+.1f} %; "
+          f"ruido de una sesión {sigma * 100:.1f} %")
+    print("    " + "  ".join(f"{k} {por_reg[k]:.1f} %" for k in REGIMENES))
+    print("  GQA / MHA en energía total por token (sesión b, sesión d):")
+    for capas, ancho, kv, h in ((4, 256, 2, 4), (8, 384, 2, 6), (8, 384, 1, 6), (8, 512, 2, 8), (8, 512, 1, 8)):
+        partes = []
+        for reg in ("gen32x1", "gen32x64", "dec960x16", "dec960x64"):
+            v = [f"{e[(capas, ancho, kv, reg)] / e[(capas, ancho, h, reg)]:.2f}" if (capas, ancho, kv, reg) in e.index
+                 and (capas, ancho, h, reg) in e.index else "-" for e in (b, d)]
+            partes.append(f"{reg} {v[0]}, {v[1]}")
+        print(f"    L{capas}-d{ancho}-kv{kv}: " + "   ".join(partes))
+    print(f"  Fracción de {n_muestras} remuestras en que cada corrida es vértice, con ese ruido en e_inf (de 5 % para arriba):")
+    azar = np.random.default_rng(0)
+    for reg in m.regimenes:
+        ei = d.xs(reg, level="regimen")
+        for x in (1e6, 1e7, 1e8):
+            cuenta: dict[str, int] = {}
+            for _ in range(n_muestras):
+                e = ei * np.exp(azar.normal(0, sigma, len(ei)))
+                C = [Candidate(a.corrida, a.r_val, a.e_total + x * e[(a.capas, a.d, a.kv)]) for a in todas.itertuples()]
+                for h in lower_convex_hull(C):
+                    cuenta[h.name] = cuenta.get(h.name, 0) + 1
+            print(f"    {reg}, N_inf {x:.0e}: " + "  ".join(
+                f"{k} {v / n_muestras:.2f}" for k, v in sorted(cuenta.items(), key=lambda t: -t[1]) if v >= 0.05 * n_muestras))
+
+
+def seccion_validacion(m: Modelo, todas: pd.DataFrame, inf_b: pd.DataFrame, inf_d: pd.DataFrame | None,
+                       n_infs: list[float]) -> None:
     n = todas[todas.corrida.isin(FASE_D)].reset_index(drop=True)
     A = pd.DataFrame([arquitectura(a.capas, a.d, a.kv) for a in n.itertuples()])
     t = pd.DataFrame({"corrida": n.corrida, "N_M": n.N / 1e6, "r_pred": m.r(A, n.D), "r_med": n.r_val,
@@ -250,7 +290,10 @@ def seccion_validacion(m: Modelo, todas: pd.DataFrame, inf_d: pd.DataFrame | Non
     if inf_d is None:
         print("\n  e_inf: sin sesión de inferencia posterior a la fase (b)")
         return
-    ei = (inf_d.total / inf_d.tokens).groupby([inf_d.capas, inf_d.d, inf_d.kv, inf_d.regimen]).first()
+    ei = por_token(inf_d)
+    base = inf_b[inf_b.regimen.isin(REGIMENES)]
+    k_flops = ajustar_energia(base[["flops"]].to_numpy(float) / base.tokens.to_numpy()[:, None],
+                              base.total.to_numpy(float) / base.tokens.to_numpy())
     nuevas = n.drop_duplicates(["capas", "d", "kv"])
     nuevas = nuevas[~nuevas.corrida.isin(["L8-d384-h6-kv2-D200M", "L8-d512-h8-kv1-D200M"])]  # ya medidas en (b)
     An = pd.DataFrame([arquitectura(a.capas, a.d, a.kv) for a in nuevas.itertuples()])
@@ -258,13 +301,15 @@ def seccion_validacion(m: Modelo, todas: pd.DataFrame, inf_d: pd.DataFrame | Non
     for reg in REGIMENES:
         med = np.array([ei[(a.capas, a.d, a.kv, reg)] for a in nuevas.itertuples()])
         pre = m.e_inf(An, reg)
-        print(f"    {reg:10s} MAPE {np.mean(np.abs(pre / med - 1)) * 100:5.1f} %  "
+        solo = m.conteos(An, reg)[:, 0] * k_flops[0] / m.tokens[reg]
+        print(f"    {reg:10s} MAPE {np.mean(np.abs(pre / med - 1)) * 100:5.1f} % (FLOPs solos {np.mean(np.abs(solo / med - 1)) * 100:.0f} %)  "
               + "  ".join(f"{c} {p * 1e3:.2f}/{x * 1e3:.2f}" for c, p, x in zip(nuevas.corrida, pre, med)))
     for reg in m.regimenes:
         print(f"  envolvente medida, régimen {reg}:")
         for x in n_infs:
             C = [Candidate(a.corrida, a.r_val, a.e_total + x * ei[(a.capas, a.d, a.kv, reg)]) for a in todas.itertuples()]
             print(f"    N_inf {x:.0e}: {[h.name for h in lower_convex_hull(C)]}")
+    seccion_sesiones(m, todas, inf_b, inf_d)
 
 
 def main() -> None:
@@ -277,8 +322,8 @@ def main() -> None:
     a = p.parse_args()
     todas = corridas(a.i6)
     runs = todas[~todas.corrida.isin(FASE_D)].reset_index(drop=True)
-    inf = inferencia(a.i6)
-    inf = inf[~inf.regimen.str.startswith(("dec", "pre9"))]
+    inf_b = inferencia(a.i6)
+    inf = inf_b[~inf_b.regimen.str.startswith(("dec", "pre9"))]
 
     print("== 1. Conteos como forma cerrada de la arquitectura ==")
     seccion_conteos(inf)
@@ -292,7 +337,7 @@ def main() -> None:
     if len(todas) > len(runs):
         print("\n== 4. Fase (d): predicho contra medido ==")
         hay = len(list(a.i6.glob("inferencia_*.csv"))) > 1
-        seccion_validacion(m, todas, inferencia(a.i6, -1) if hay else None, a.n_inf)
+        seccion_validacion(m, todas, inf_b, inferencia(a.i6, -1) if hay else None, a.n_inf)
 
 
 if __name__ == "__main__":

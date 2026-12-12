@@ -138,4 +138,41 @@ L8-d512-h8-kv1-D200M 21.6356  1.5664 1.5376   664.0562  627.3257 -0.0288 -5.5312
     B =   195 kJ: L6-d384-h6-kv2-D100M (1.7370, 194.2 kJ)
     B =   203 kJ: L6-d384-h6-kv2-D100M (1.7370, 194.2 kJ)
 
-  e_inf: sin sesión de inferencia posterior a la fase (b)
+  e_inf total de las arquitecturas nuevas, mJ por token (predicho/medido):
+    prefill    MAPE   3.6 % (FLOPs solos 66 %)  L4-d256-h4-kv2-D100M 0.45/0.45  L4-d256-h4-D200M 0.46/0.45  L6-d384-h6-kv2-D100M 0.79/0.75  L12-d768-h12-D200M 2.90/2.73
+    gen32x1    MAPE   5.1 % (FLOPs solos 100 %)  L4-d256-h4-kv2-D100M 695.08/763.67  L4-d256-h4-D200M 695.63/700.74  L6-d384-h6-kv2-D100M 989.16/1006.32  L12-d768-h12-D200M 1941.48/1780.43
+    gen32x16   MAPE   7.1 % (FLOPs solos 96 %)  L4-d256-h4-kv2-D100M 43.91/44.55  L4-d256-h4-D200M 44.17/39.14  L6-d384-h6-kv2-D100M 62.68/62.26  L12-d768-h12-D200M 128.01/112.69
+    gen32x64   MAPE   7.0 % (FLOPs solos 88 %)  L4-d256-h4-kv2-D100M 11.34/12.54  L4-d256-h4-D200M 11.59/11.20  L6-d384-h6-kv2-D100M 16.35/14.83  L12-d768-h12-D200M 37.33/39.13
+    gen960x16  MAPE   3.8 % (FLOPs solos 72 %)  L4-d256-h4-kv2-D100M 49.62/55.36  L4-d256-h4-D200M 53.37/53.71  L6-d384-h6-kv2-D100M 73.33/75.67  L12-d768-h12-D200M 219.48/222.13
+    gen960x64  MAPE   5.1 % (FLOPs solos 44 %)  L4-d256-h4-kv2-D100M 17.06/19.05  L4-d256-h4-D200M 20.78/21.21  L6-d384-h6-kv2-D100M 26.99/29.19  L12-d768-h12-D200M 128.80/129.28
+  envolvente medida, régimen gen32x1:
+    N_inf 0e+00: ['L4-d128-h2-D25M', 'L4-d128-h2-D75M', 'L4-d256-h4-kv2-D100M', 'L6-d384-h6-kv2-D100M', 'L8-d256-h4-D200M', 'L8-d384-h6-kv2-D200M', 'L8-d512-h8-kv1-D200M', 'L12-d768-h12-D200M']
+    N_inf 1e+06: ['L4-d128-h2-D25M', 'L4-d128-h2-D75M', 'L4-d256-h4-D200M', 'L8-d384-h6-D200M', 'L8-d512-h8-D200M', 'L12-d768-h12-D200M']
+    N_inf 1e+08: ['L4-d128-h2-D25M', 'L4-d128-h2-D75M', 'L4-d128-h2-D200M', 'L4-d256-h4-D200M', 'L8-d512-h8-D200M', 'L12-d768-h12-D200M']
+  envolvente medida, régimen gen32x64:
+    N_inf 0e+00: ['L4-d128-h2-D25M', 'L4-d128-h2-D75M', 'L4-d256-h4-kv2-D100M', 'L6-d384-h6-kv2-D100M', 'L8-d256-h4-D200M', 'L8-d384-h6-kv2-D200M', 'L8-d512-h8-kv1-D200M', 'L12-d768-h12-D200M']
+    N_inf 1e+06: ['L4-d128-h2-D25M', 'L4-d128-h2-D75M', 'L4-d256-h4-kv2-D100M', 'L6-d384-h6-kv2-D100M', 'L8-d256-h4-D200M', 'L8-d384-h6-kv2-D200M', 'L8-d512-h8-kv1-D200M', 'L12-d768-h12-D200M']
+    N_inf 1e+08: ['L4-d128-h2-D25M', 'L4-d128-h2-D75M', 'L4-d256-h4-D200M', 'L8-d512-h8-kv1-D200M', 'L12-d768-h12-D200M']
+  envolvente medida, régimen gen960x64:
+    N_inf 0e+00: ['L4-d128-h2-D25M', 'L4-d128-h2-D75M', 'L4-d256-h4-kv2-D100M', 'L6-d384-h6-kv2-D100M', 'L8-d256-h4-D200M', 'L8-d384-h6-kv2-D200M', 'L8-d512-h8-kv1-D200M', 'L12-d768-h12-D200M']
+    N_inf 1e+06: ['L4-d128-h2-D25M', 'L4-d128-h2-D75M', 'L4-d256-h4-kv2-D100M', 'L6-d384-h6-kv2-D100M', 'L8-d256-h4-D200M', 'L8-d384-h6-kv2-D200M', 'L8-d512-h8-kv1-D200M', 'L12-d768-h12-D200M']
+    N_inf 1e+08: ['L4-d128-h2-D25M', 'L4-d128-h2-D75M', 'L4-d128-h2-D200M', 'L4-d256-h4-kv2-D100M', 'L4-d256-h4-D200M', 'L8-d512-h8-kv1-D200M', 'L12-d768-h12-D200M']
+
+  Las mismas 9 arquitecturas en las dos sesiones: diferencia media 6.2 %, máx 22.8 %, sesgo -3.4 %; ruido de una sesión 5.8 %
+    prefill 5.9 %  gen32x1 6.7 %  gen32x16 7.9 %  gen32x64 6.8 %  gen960x16 4.2 %  gen960x64 5.8 %
+  GQA / MHA en energía total por token (sesión b, sesión d):
+    L4-d256-kv2: gen32x1 -, 1.09   gen32x64 -, 1.12   dec960x16 -, 1.04   dec960x64 -, 0.90
+    L8-d384-kv2: gen32x1 0.98, 1.25   gen32x64 0.96, 1.09   dec960x16 0.77, 0.89   dec960x64 0.75, 0.77
+    L8-d384-kv1: gen32x1 0.92, 1.06   gen32x64 0.97, 0.93   dec960x16 0.74, 0.88   dec960x64 0.84, 0.73
+    L8-d512-kv2: gen32x1 1.11, 1.02   gen32x64 0.90, 0.87   dec960x16 0.84, 0.88   dec960x64 0.70, 0.61
+    L8-d512-kv1: gen32x1 1.12, 1.06   gen32x64 1.03, 0.95   dec960x16 0.85, 0.84   dec960x64 0.69, 0.59
+  Fracción de 400 remuestras en que cada corrida es vértice, con ese ruido en e_inf (de 5 % para arriba):
+    gen32x1, N_inf 1e+06: L4-d128-h2-D25M 1.00  L4-d256-h4-D200M 1.00  L12-d768-h12-D200M 1.00  L4-d128-h2-D75M 0.99  L8-d384-h6-D200M 0.78  L8-d512-h8-D200M 0.73  L4-d256-h4-kv2-D100M 0.45  L8-d512-h8-kv1-D200M 0.43  L4-d128-h2-D200M 0.17
+    gen32x1, N_inf 1e+07: L4-d256-h4-D200M 1.00  L12-d768-h12-D200M 1.00  L4-d128-h2-D25M 0.85  L4-d128-h2-D75M 0.84  L8-d512-h8-D200M 0.81  L4-d128-h2-D200M 0.73  L8-d384-h6-D200M 0.47  L8-d512-h8-kv1-D200M 0.22  L4-d256-h4-kv2-D100M 0.06
+    gen32x1, N_inf 1e+08: L4-d256-h4-D200M 1.00  L12-d768-h12-D200M 1.00  L8-d512-h8-D200M 0.82  L4-d128-h2-D25M 0.78  L4-d128-h2-D75M 0.78  L4-d128-h2-D200M 0.77  L8-d384-h6-D200M 0.47  L8-d512-h8-kv1-D200M 0.18  L4-d256-h4-kv2-D100M 0.06
+    gen32x64, N_inf 1e+06: L4-d128-h2-D25M 1.00  L4-d128-h2-D75M 1.00  L4-d256-h4-kv2-D100M 1.00  L6-d384-h6-kv2-D100M 1.00  L8-d256-h4-D200M 1.00  L8-d384-h6-kv2-D200M 1.00  L8-d512-h8-kv1-D200M 1.00  L12-d768-h12-D200M 1.00
+    gen32x64, N_inf 1e+07: L4-d128-h2-D25M 1.00  L4-d128-h2-D75M 1.00  L4-d256-h4-kv2-D100M 1.00  L8-d512-h8-kv1-D200M 1.00  L12-d768-h12-D200M 1.00  L4-d256-h4-D200M 0.99  L8-d384-h6-kv2-D200M 0.73  L8-d256-h4-D200M 0.42  L8-d384-h6-D200M 0.29
+    gen32x64, N_inf 1e+08: L4-d256-h4-D200M 1.00  L12-d768-h12-D200M 1.00  L4-d128-h2-D25M 1.00  L4-d128-h2-D75M 0.98  L8-d512-h8-kv1-D200M 0.83  L4-d128-h2-D200M 0.45  L8-d512-h8-D200M 0.45  L8-d384-h6-D200M 0.21  L4-d256-h4-kv2-D100M 0.12  L8-d384-h6-kv2-D200M 0.06
+    gen960x64, N_inf 1e+06: L4-d128-h2-D25M 1.00  L4-d128-h2-D75M 1.00  L4-d256-h4-kv2-D100M 1.00  L8-d256-h4-D200M 1.00  L8-d384-h6-kv2-D200M 1.00  L8-d512-h8-kv1-D200M 1.00  L12-d768-h12-D200M 1.00  L6-d384-h6-kv2-D100M 0.88  L4-d256-h4-D200M 0.20
+    gen960x64, N_inf 1e+07: L4-d128-h2-D25M 1.00  L4-d128-h2-D75M 1.00  L4-d256-h4-kv2-D100M 1.00  L4-d256-h4-D200M 1.00  L8-d512-h8-kv1-D200M 1.00  L12-d768-h12-D200M 1.00  L8-d384-h6-kv2-D200M 0.93
+    gen960x64, N_inf 1e+08: L4-d128-h2-D25M 1.00  L8-d512-h8-kv1-D200M 1.00  L12-d768-h12-D200M 1.00  L4-d256-h4-D200M 0.99  L4-d128-h2-D75M 0.98  L4-d128-h2-D200M 0.92  L4-d256-h4-kv2-D100M 0.67  L8-d384-h6-kv2-D200M 0.29

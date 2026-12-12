@@ -5,9 +5,6 @@ Iteración 6 de la investigación sobre JIC (2026-12-09 a 2026-12-12). Scripts
 `pixilate/i6_resumen.py` (fases a y b) y `pixilate/i6_eleccion.py` (fases c y d); datos en
 `pixilate/resultados/i6/` (`resumen*.txt`, `resumen_b.txt`, `eleccion.txt`).
 
-> **Borrador.** Falta medir e_inf de las cuatro arquitecturas nuevas de la fase (d). Lo que
-> depende de eso está marcado con **[PENDIENTE]**.
-
 ## Preguntas
 
 1. **¿Se puede predecir el costo y el riesgo de un LLM antes de entrenarlo?** En las
@@ -41,7 +38,7 @@ Las corridas se nombran por capas, ancho, cabezas de K/V y tokens: L8-d384-kv2-D
 | (a) | 15 MHA: 5 tamaños (0.8 a 25.3M) × 25, 75 y 200M tokens | ley de r̂ y modelo de E_train |
 | (b) | 4 GQA a 75M tokens, y e_inf de 9 arquitecturas | efecto de GQA y modelo de e_inf |
 | (c) | nada: predicciones sobre una rejilla | elegir sin entrenar |
-| (d) | 6 corridas que pidió (c), hasta 85M de parámetros | comparar lo predicho con lo medido |
+| (d) | 6 corridas que pidió (c), hasta 85M de parámetros, y e_inf de las 13 arquitecturas | comparar lo predicho con lo medido |
 
 ## Resultados
 
@@ -81,28 +78,31 @@ arquitectura fuera en e_inf.)
 - **Inferir** cuesta, en la GPU, 4.0 pJ por FLOP, 548 pJ por byte y 1.30 mJ por operación. Los
   coeficientes de I2, medidos con atención aislada y bert-mini, predicen estos modelos con
   20 % de error sin reajustar nada.
-- **Con lote 1, generar un token cuesta 0.7 a 1.35 J casi sin importar el tamaño**, con modelos
-  que difieren 30 veces en parámetros. Domina el costo fijo de lanzar operaciones, y 62 a 71 % de
-  esa energía es del CPU.
+- **Con lote 1, generar un token cuesta 0.7 a 1.8 J**, con modelos que difieren 100 veces en
+  parámetros. Domina el costo fijo de lanzar operaciones, y 63 a 67 % de esa energía es del CPU.
 - **La elección cambia.** Con las 15 MHA y N_inf = 0, la envolvente en Joules incluye L8-d256-D75M
   y la de FLOPs pone en su lugar L6-d192-D200M.
 
 ### 3. GQA: los FLOPs casi no lo ven, los bytes exageran
 
-Cociente GQA / MHA por token:
+Cociente GQA / MHA por token en las arquitecturas de 8 capas (d384 y d512, kv2 y kv1), medido en
+dos noches:
 
-| Al decodificar | FLOPs | bytes | energía total |
-|---|---|---|---|
-| 960 tokens de contexto, lote 16 o 64 | 0.90 a 0.93 | 0.15 a 0.38 | 0.69 a 0.85 |
-| 32 tokens de contexto, lote 1 o 64 | 0.87 a 0.91 | 0.42 a 0.87 | 0.90 a 1.12 |
+| Al decodificar | FLOPs | bytes | energía, fase (b) | energía, fase (d) |
+|---|---|---|---|---|
+| 960 de contexto, lote 64 | 0.90 a 0.93 | 0.15 a 0.35 | 0.69 a 0.84 | 0.59 a 0.77 |
+| 960 de contexto, lote 16 | 0.90 a 0.93 | 0.19 a 0.38 | 0.74 a 0.85 | 0.84 a 0.89 |
+| 32 de contexto, lote 1 o 64 | 0.87 a 0.91 | 0.42 a 0.87 | 0.90 a 1.12 | 0.87 a 1.25 |
 
-(La primera fila descuenta el prefill.)
+(Con 960 de contexto se descuenta el prefill.)
 
-- **La hipótesis se cumple solo donde la caché pesa.** Con contexto largo la energía baja 15 a
-  31 %, dos a cuatro veces lo que bajan los FLOPs. Con contexto corto la diferencia queda dentro del
-  ruido (CV mediano de 6.5 %, máximo de 25 %).
+- **La hipótesis se cumple solo donde la caché pesa, y se repite en las dos noches.** Con contexto
+  largo la energía baja 11 a 41 %, más con lote 64; los FLOPs bajan 7 a 10 %. Con contexto corto la
+  diferencia cambia de signo entre noches: no hay efecto medible.
+- **En un modelo chico casi no hay ahorro.** L4-d256-kv2 gasta 10 % menos con 960 de contexto y lote
+  64, y 4 % más con lote 16: la caché es chica frente al costo fijo.
 - **La energía baja menos que los bytes porque lo demás no cambia.** El número de operaciones es
-  idéntico con GQA y con MHA. En d512 con lote 64 y 960 de contexto, la GPU pasa de 41.1 a 26.4
+  idéntico con GQA y con MHA. En d512 con lote 64 y 960 de contexto, en la fase (b), la GPU pasa de 41.1 a 26.4
   mJ por token (kv1), mientras el CPU se queda en 16 a 18.
 - **No es por copiar la caché.** Se revisó la ruta que usa transformers: `generate` llega a la
   atención sin máscara y usa siempre la versión nativa de GQA, sin `repeat_kv`. Lo que haga el
@@ -171,20 +171,55 @@ ancho permitido.
 Con las 25 corridas y N_inf = 0, 5 de los 8 vértices de la envolvente son de la fase (d). Las dos
 GQA de 200M desplazan a sus MHA.
 
-**[PENDIENTE]** e_inf predicha contra medida en L4-d256, L4-d256-kv2, L6-d384-kv2 y L12-d768, y la
-envolvente de las 25 con N_inf > 0. La pregunta abierta es si las GQA de 200M se quedan en la
-envolvente cuando el uso pesa: en (b) salían con N_inf ≥ 1e7, pero se comparaban con MHA de
-200M teniendo solo 75M.
+**e_inf de las cuatro arquitecturas nuevas.** Predicha con el modelo de (b), en mJ por token de GPU +
+paquete (predicho / medido):
+
+| Régimen | L4-d256-kv2 | L4-d256 | L6-d384-kv2 | L12-d768 | Error medio |
+|---|---|---|---|---|---|
+| prefill | 0.45 / 0.45 | 0.46 / 0.45 | 0.79 / 0.75 | 2.90 / 2.73 | 3.6 % |
+| 32 de contexto, lote 1 | 695 / 764 | 696 / 701 | 989 / 1,006 | 1,941 / 1,780 | 5.1 % |
+| 32 de contexto, lote 16 | 43.9 / 44.6 | 44.2 / 39.1 | 62.7 / 62.3 | 128.0 / 112.7 | 7.1 % |
+| 32 de contexto, lote 64 | 11.3 / 12.5 | 11.6 / 11.2 | 16.4 / 14.8 | 37.3 / 39.1 | 7.0 % |
+| 960 de contexto, lote 16 | 49.6 / 55.4 | 53.4 / 53.7 | 73.3 / 75.7 | 219.5 / 222.1 | 3.8 % |
+| 960 de contexto, lote 64 | 17.1 / 19.1 | 20.8 / 21.2 | 27.0 / 29.2 | 128.8 / 129.3 | 5.1 % |
+
+- **El modelo predice tan bien como se puede medir.** Las nueve arquitecturas de (b) se midieron otra
+  vez esta noche y cambiaron 6.2 % en promedio (máximo 23 %), lo que pone el ruido de una sesión
+  en 5.8 %. Un modelo más fino no se podría distinguir de este con estas mediciones.
+- **FLOPs solos, ajustados a los mismos datos, fallan 44 a 100 %** según el régimen.
+
+**¿Se quedan las GQA en la envolvente cuando el uso pesa?** Depende del régimen. Fracción de 400
+remuestras en que cada corrida de 200M es vértice, con el ruido de 5.8 % en e_inf:
+
+| Régimen | N_inf (tokens) | d512-kv1 | d512 (MHA) | d384-kv2 | d384 (MHA) |
+|---|---|---|---|---|---|
+| 960 de contexto, lote 64 | 1e7 | 1.00 | < 0.05 | 0.93 | < 0.05 |
+| | 1e8 | 1.00 | < 0.05 | 0.29 | < 0.05 |
+| 32 de contexto, lote 64 | 1e7 | 1.00 | < 0.05 | 0.73 | 0.29 |
+| | 1e8 | 0.83 | 0.45 | 0.06 | 0.21 |
+| 32 de contexto, lote 1 | 1e7 | 0.22 | 0.81 | < 0.05 | 0.47 |
+| | 1e8 | 0.18 | 0.82 | < 0.05 | 0.47 |
+
+- **Con lote 64, d512-kv1 se queda.** Con contexto largo siempre, porque ahorra al entrenar y al usarse.
+  Con contexto corto el ahorro es casi todo de entrenamiento y se diluye al crecer N_inf.
+- **Con lote 1 no se puede decidir.** La MHA aparece más seguido, pero las dos cuestan casi lo mismo por
+  token y su diferencia de r̂ (0.005 nats) tampoco está resuelta.
+- **En (b) las GQA salían con N_inf ≥ 1e7 por los tokens, no por la arquitectura:** competían con
+  75M contra MHA de 200M.
+- **L4-d256-D200M y L12-d768-D200M son vértices en casi todas las remuestras desde 1e7, en los tres
+  regímenes.**
 
 ## Qué cambia para JIC
 
 - **Nada en la fórmula.** r̂ y C pueden ser predichos en vez de medidos, y el LP es el mismo.
-- **El presupuesto necesita margen.** Con un error de energía de 4 a 6 %, elegir justo en B a
-  veces se pasa: así fueron 7 de los 14 fallos de (c) y las dos elecciones de (d). Es el caso de I4 con incertidumbre en C en lugar de
-  en N_inf: la versión probabilística usa un cuantil de C.
+- **El presupuesto necesita margen.** Con un error de energía de 4 a 7 %, elegir justo en B a
+  veces se pasa: así fueron 7 de los 14 fallos de (c) y las dos elecciones de (d). Es el caso de I4
+  con incertidumbre en C en lugar de en N_inf: la versión probabilística usa un cuantil de C.
 - **Los empates importan más que el ganador.** Elegida y rival suelen quedar a menos de 0.01 nats,
   por debajo del error de la ley (0.02 a 0.04). La salida útil es el conjunto de
   arquitecturas empatadas, y la regla de I4 toma la más barata.
+- **La envolvente también es incierta.** Con 5.8 % de ruido en e_inf hay vértices que aparecen en la
+  mitad de las remuestras. Conviene reportar con qué frecuencia sale cada uno, no solo la lista.
 - **FLOPs no basta, y bytes tampoco.** FLOPs no ve GQA y encarece los modelos grandes; bytes
   exagera el ahorro. Hace falta el término por operación.
 
@@ -201,7 +236,8 @@ envolvente cuando el uso pesa: en (b) salían con N_inf ≥ 1e7, pero se compara
 - **El término por operación depende de la implementación.** `generate` de transformers lanza unas
   2,300 operaciones por capa para 64 tokens; un servidor con kernels compilados tendría otro.
 - **El CPU de L12-d768** perdió un tramo de lectura (8,788 de 9,388 s) y se escaló por tiempo.
-- **Energía en varias noches.** Las MHA de (a) y las GQA se midieron en sesiones distintas.
+- **Energía en varias noches.** E_train de las MHA de (a) y de las GQA se midió en sesiones distintas.
+  En e_inf se sabe cuánto importa (5.8 % por sesión, con solo dos sesiones); en E_train no.
 - La potencia del paquete es una estimación del SMU y la DRAM no se mide (I5b).
 - **Literatura sin revisar a fondo.** Falta comparar con las leyes de escala que incluyen el costo de
   inferencia (Sardana et al., arXiv 2401.00448, por verificar) antes de afirmar qué es nuevo.

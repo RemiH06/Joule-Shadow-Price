@@ -1,7 +1,7 @@
 """
 Conteo de FLOPs (extra "torch").
 
-Los FLOPs ya no entran a la fórmula de JIC: alimentan el modelo físico de
+Los FLOPs ya no entran a la fórmula de JSP: alimentan el modelo físico de
 energía (e_flop·FLOPs + e_byte·bytes + P_static·t) y sirven para comparar
 contra la energía medida. Se usa el contador nativo de PyTorch en vez de un
 interceptor propio.

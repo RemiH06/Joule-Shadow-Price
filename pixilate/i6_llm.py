@@ -36,7 +36,7 @@ import torch.nn.functional as F
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 
-TRABAJO = Path(os.environ.get("JIC_I6", Path.home() / "jic-i6"))
+TRABAJO = Path(os.environ.get("JSP_I6", Path.home() / "jic-i6"))
 SALIDA = Path(__file__).resolve().parent / "resultados" / "i6"
 VOCAB = 8192
 EOS = "<|eos|>"
@@ -254,7 +254,7 @@ class Medidor:
     def tramo(self):
         if not self.activo:
             return nullcontext(None)
-        from jic import measure_gpu_energy
+        from jsp import measure_gpu_energy
 
         return measure_gpu_energy()
 
@@ -298,7 +298,7 @@ def entrenar(c: Corrida, args, hasta: datetime | None = None) -> bool:
         estado = {"paso": 0, "preq_nats": 0.0, "j_gpu": 0.0, "s_gpu": 0.0, "j_cpu": 0.0, "s_cpu": 0.0,
                   "curva": [], "p_idle": None, "inicio": datetime.now().isoformat(timespec="seconds")}
     if estado["p_idle"] is None and med.activo:
-        from jic import idle_power
+        from jsp import idle_power
 
         time.sleep(10)
         estado["p_idle"] = idle_power(15).mean_watts

@@ -1,12 +1,12 @@
 ![Build with Love](http://ForTheBadge.com/images/badges/built-with-love.svg)
 
 ```ascii
-     ██╗██╗ ██████╗
-     ██║██║██╔════╝
-     ██║██║██║
-     ██║██║██║
-     ██║██║╚██████╗
-     ╚═╝╚═╝ ╚═════╝
+     ██╗███████╗██████╗
+     ██║██╔════╝██╔══██╗
+     ██║███████╗██████╔╝
+██   ██║╚════██║██╔═══╝
+╚█████╔╝███████║██║
+ ╚════╝ ╚══════╝╚═╝
    by RemLam (@RemiH06)
 ```
 
@@ -16,21 +16,24 @@
 
 ---
 
-## Qué es JIC
+## Qué es JSP
 
-**JIC (Joule Information Criterion)** es un criterio de selección de modelos, en la
-tradición de AIC y BIC, que pondera el riesgo predictivo de un modelo contra la
-energía real (en Joules) que cuesta entrenarlo y usarlo.
+**JSP (Joule Shadow Price)** es un criterio de selección de modelos que pondera el
+riesgo predictivo de un modelo contra la energía real (en Joules) que cuesta entrenarlo
+y usarlo. Responde a la misma pregunta que AIC y BIC, pero no es un criterio de
+información: no penaliza parámetros, le pone precio a cada Joule. Ese precio es μ, el
+precio sombra del presupuesto de energía, y de ahí viene el nombre: JSP es el criterio
+completo y μ es el precio.
 
 ```
-JIC(m) = r̂(m) + μ·C(m)
+JSP(m) = r̂(m) + μ·C(m)
 C(m)   = E_train + N_inf·e_inf
 μ      = dual de  min Σ wᵢ r̂ᵢ  s.a.  Σ wᵢ Cᵢ ≤ B, Σ wᵢ = 1, w ≥ 0
 ```
 
 - `r̂`: riesgo por ejemplo fuera de muestra (deviance media, en nats por ejemplo).
   Por ejemplo, no total, para que μ no dependa del tamaño de validación.
-- `JIC` está en las mismas unidades que `r̂`: nats por ejemplo.
+- `JSP` está en las mismas unidades que `r̂`: nats por ejemplo.
 - `C`: costo energético del ciclo de vida, en Joules. `N_inf` son las predicciones esperadas:
   con `N_inf = 0` el análisis es solo de entrenamiento.
 - `μ` (nats por ejemplo por Joule): el precio sombra de un presupuesto de energía `B`. No se elige a
@@ -43,22 +46,26 @@ Consecuencias útiles: solo los modelos de la envolvente convexa inferior de
 
 La energía se mide, no se supone: dos modelos pueden tener los mismos FLOPs y gastar
 distinta energía (el caso de FlashAttention, que reduce el tráfico a memoria). Un
-criterio basado solo en FLOPs no lo distingue; JIC sí.
+criterio basado solo en FLOPs no lo distingue; JSP sí.
 
-Es un trabajo de tesis en curso. El marco (historia de FIC a JIC, derivación desde MDL
+Es un trabajo de tesis en curso. El marco (historia de FIC a JSP, derivación desde MDL
 con recursos y resultados sobre la envolvente) está en [docs/i3_marco.md](docs/i3_marco.md),
 y una versión recorrible con gráficas en [concept.ipynb](concept.ipynb).
 
-### De FIC a JIC
+### De FIC a JSP
 
 El proyecto arrancó como FIC (FLOPs Information Criterion), que penalizaba FLOPs con
 una constante de normalización elegida a mano. Una auditoría encontró que el nombre
 choca con el Focused Information Criterion, que esa constante rompía el ranking al
 cambiar de unidades y que el término de parámetros dominaba la fórmula. Una primera
-versión de JIC (`D + log(FLOPs) + μ·E + 2k`) arregló las unidades, pero `2k` contaba
+versión de JSP (`D + log(FLOPs) + μ·E + 2k`) arregló las unidades, pero `2k` contaba
 doble con deviance de validación, `log(FLOPs)` no pesaba y μ dependía de `n`; la v2
 de arriba quita ambos términos y saca μ de un LP. FIC sigue disponible como caso
 límite (`fic_as_special_case`: energía proporcional a FLOPs).
+
+Entre septiembre y diciembre de 2026 el criterio se llamó JIC (Joule Information
+Criterion). Se renombró porque ese acrónimo ya es el del *jump information criterion* (Xia
+y Qiu, 2015) y porque la v2 ya no es un criterio de información. La fórmula no cambió.
 
 ---
 
@@ -81,7 +88,7 @@ pip install -e ".[notebook]"   # plotly, kaleido, jupyter y pandas: los notebook
 ### Riesgo, costo y precio sombra
 
 ```python
-from jic import Candidate, binary_risk, compare, lifecycle_cost, shadow_price
+from jsp import Candidate, binary_risk, compare, lifecycle_cost, shadow_price
 
 candidatos = [
     Candidate("logistica", risk=binary_risk(y_val, p_log), cost_joules=lifecycle_cost(40.0, 2e-6, n_inf=0)),
@@ -105,7 +112,7 @@ Si solo hay deviance de entrenamiento (p. ej. una logística con lasso),
 ### Varios recursos, un precio sombra por cada uno
 
 ```python
-from jic import ResourceCandidate, compare_resources, shadow_prices
+from jsp import ResourceCandidate, compare_resources, shadow_prices
 
 # costos: (J de entrenamiento, J de inferencia por millón de predicciones)
 modelos = [
@@ -117,26 +124,26 @@ sp.mu              # (nats/ejemplo por J de entrenamiento, por J de inferencia);
 compare_resources(modelos, sp.mu)
 ```
 
-`JIC = r̂ + Σ_k μ_k·C_k`. Cada recurso conserva sus unidades, así que no hace falta
+`JSP = r̂ + Σ_k μ_k·C_k`. Cada recurso conserva sus unidades, así que no hace falta
 convertir uno en otro. `shadow_price` es el caso de un solo recurso.
 
 ### Análisis sobre la envolvente
 
 ```python
-from jic import LifecycleCandidate, budget_route, extremes, hypervolume, mu_ranges, n_inf_crossing
+from jsp import LifecycleCandidate, budget_route, extremes, hypervolume, mu_ranges, n_inf_crossing
 
 vida = [LifecycleCandidate("logistica", 0.62, e_train=60.0, e_inf=1e-7),
         LifecycleCandidate("mlp",       0.55, e_train=40.0, e_inf=2e-6)]
 
 n_inf_crossing(*vida)              # N_inf en que sus costos empatan: ΔE_train / Δe_inf
-n_inf_crossing(*vida, mu=0.002)    # N_inf en que empata su JIC
+n_inf_crossing(*vida, mu=0.002)    # N_inf en que empata su JSP
 for tramo in budget_route(vida, budget_joules=150):
     tramo.n_low, tramo.n_high, tramo.candidate.name   # qué modelo cabe y gana en cada tramo de N_inf
 
 candidatos = [c.at(n_inf=1e8) for c in vida]          # Candidate con C = E_train + N_inf·e_inf
-mu_ranges(candidatos)              # por vértice de la envolvente: μ en que JIC lo elige
+mu_ranges(candidatos)              # por vértice de la envolvente: μ en que JSP lo elige
 hypervolume(candidatos, reference=(1e3, 1.0))         # área dominada en (log10 C, r̂)
-extremes(candidatos, mu=0.002)     # menor riesgo, JIC, más barato de la frontera, peor riesgo
+extremes(candidatos, mu=0.002)     # menor riesgo, JSP, más barato de la frontera, peor riesgo
 ```
 
 `budget_route` es exacta: un modelo cabe mientras `N_inf ≤ (B − E_train) / e_inf`, así
@@ -151,10 +158,10 @@ modelos evaluados en los mismos ejemplos se comparan con la diferencia pareada, 
 mucho menos error que cada r̂ por separado.
 
 ```python
-from jic import bootstrap_selection, cheapest_tied, jic_ties, n_inf_decisions, perfect_information
+from jsp import bootstrap_selection, cheapest_tied, jsp_ties, n_inf_decisions, perfect_information
 
 # dev: (ejemplos de validación, modelos), deviance de cada ejemplo; costos en J
-empates = jic_ties(dev, costos, mu=0.0012, names=nombres, cost_se=ee_costos)  # z = 1 por defecto
+empates = jsp_ties(dev, costos, mu=0.0012, names=nombres, cost_se=ee_costos)  # z = 1 por defecto
 cheapest_tied(empates)             # regla de un error estándar: el más barato de los que empatan
 boot = bootstrap_selection(dev, costos, budget_joules=20, names=nombres, cost_cv=0.06)
 boot.p_best, boot.p_hull, boot.mu_interval(0.9)   # qué tan seguido gana cada uno; μ con intervalo
@@ -170,7 +177,7 @@ efectivo: la media, el cuantil 1 − α o el máximo. Con N_inf determinista coi
 ### Medir energía en la GPU
 
 ```python
-from jic import idle_power, measure_gpu_energy, dynamic_joules
+from jsp import idle_power, measure_gpu_energy, dynamic_joules
 
 reposo = idle_power(30)                 # P_idle = reposo.mean_watts
 with measure_gpu_energy() as m:
@@ -188,7 +195,7 @@ menos 2 s y divide entre las repeticiones. El contador se actualiza cada ~100 ms
 que medir una sola ejecución corta da casi puro ruido:
 
 ```python
-from jic import measure_repeated, torch_gpu_warmup
+from jsp import measure_repeated, torch_gpu_warmup
 
 m, salida = measure_repeated(lambda: entrenar(modelo), min_seconds=2.0, warmup=torch_gpu_warmup)
 m.joules, m.seconds, m.runs   # por ejecución
@@ -197,7 +204,7 @@ m.joules, m.seconds, m.runs   # por ejecución
 ### Contar FLOPs
 
 ```python
-from jic import count_torch_bytes, count_torch_flops, sparse_linear_flops
+from jsp import count_torch_bytes, count_torch_flops, sparse_linear_flops
 
 count_torch_flops(modelo, x).total        # torch.utils.flop_counter.FlopCounterMode
 sparse_linear_flops(X_csr.nnz)            # 2·nnz: lineal sobre entradas dispersas (TF-IDF)
@@ -208,12 +215,12 @@ b.total, b.operations                     # bytes y operaciones (≈ lanzamiento
 ### Proponer un presupuesto desde el hardware
 
 ```python
-from jic import detect_hardware, estimate_energy_budget
+from jsp import detect_hardware, estimate_energy_budget
 
 B = estimate_energy_budget(detect_hardware(), duration_seconds=600)  # límite de potencia de la GPU × tiempo
 ```
 
-Ejemplo completo sin GPU: `python jic/examples/basic_usage.py`. Recorrido con datos medidos
+Ejemplo completo sin GPU: `python jsp/examples/basic_usage.py`. Recorrido con datos medidos
 (precio sombra, rangos de μ, ruta de N_inf, dos presupuestos, TPE contra NSGA-II y la
 ejecución como candidato): [tutorial.ipynb](tutorial.ipynb).
 
@@ -222,8 +229,8 @@ ejecución como candidato): [tutorial.ipynb](tutorial.ipynb).
 ## Estructura del proyecto
 
 ```
-jic/
-  joule_information_criterion.py  # la fórmula, la geometría y el dual (única fuente de verdad)
+jsp/
+  joule_shadow_price.py  # la fórmula, la geometría y el dual (única fuente de verdad)
   analysis.py                     # ruta de N_inf, rangos de μ, hipervolumen y extremos
   uncertainty.py                  # empates con error estándar, bootstrap de la decisión, N_inf incierto
   risk.py                         # riesgo por ejemplo y AIC/n
@@ -240,7 +247,7 @@ docs/                             # un texto por iteración: i1_e3, i2_ejecucion
 ```
 
 ```bash
-pytest jic/tests
+pytest jsp/tests
 ```
 
 ---
@@ -249,7 +256,7 @@ pytest jic/tests
 
 Primer uso real (terminado): un proyecto de Estimación Óptima que eligió
 hiperparámetros de logística, MLP y transformers con energía medida en una RTX 3060.
-JIC cedió de 0.8 a 2.7 puntos de accuracy en prueba a cambio de 9 a ~2,900 veces menos
+JSP cedió de 0.8 a 2.7 puntos de accuracy en prueba a cambio de 9 a ~2,900 veces menos
 energía, y ningún transformer entró a la envolvente convexa.
 
 Medido después en la misma GPU: FlashAttention gasta de 66 a 82 % menos energía que la

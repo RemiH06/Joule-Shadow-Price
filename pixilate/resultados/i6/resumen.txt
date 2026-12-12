@@ -1,4 +1,4 @@
-== 7. Fase (b): e_inf, GQA y JIC con N_inf ==
+== 7. Fase (b): e_inf, GQA y JSP con N_inf ==
 e_inf total (GPU + paquete) en mJ por token; CV máx entre repeticiones 25.5 %, mediana 6.5 %
 regimen              prefill  gen32x1  gen32x16  gen32x64  pre960x16  gen960x16  dec960x16  pre960x64  gen960x64  dec960x64
 corrida                                                                                                                    
@@ -30,7 +30,7 @@ Modelo físico de e_inf de GPU por token (NNLS, error relativo; fuera de muestra
   flops+bytes       MAPE  46.3 % (fuera  46.4 %)  0.00 pJ/FLOP, 1033.68 pJ/B
   flops+bytes+ops   MAPE   6.5 % (fuera   6.7 %)  4.04 pJ/FLOP, 547.77 pJ/B, 1.30 mJ/op
 
-JIC con C = E_train + N_inf·e_inf (energía total; e_inf de la arquitectura medida):
+JSP con C = E_train + N_inf·e_inf (energía total; e_inf de la arquitectura medida):
   régimen gen32x1:
     N_inf   0e+00: ['L4-d128-h2-D25M', 'L4-d128-h2-D75M', 'L6-d192-h3-D75M', 'L8-d256-h4-D75M', 'L8-d384-h6-kv2-D75M', 'L8-d512-h8-kv1-D75M', 'L8-d256-h4-D200M', 'L8-d384-h6-D200M', 'L8-d512-h8-D200M']
     N_inf   1e+06: ['L4-d128-h2-D25M', 'L4-d128-h2-D75M', 'L4-d128-h2-D200M', 'L6-d192-h3-D200M', 'L8-d512-h8-D200M']
@@ -109,7 +109,7 @@ Spearman entre rangos: 0.946
 envolvente con val:  ['L4-d128-h2-D25M', 'L4-d128-h2-D75M', 'L6-d192-h3-D75M', 'L8-d256-h4-D75M', 'L8-d256-h4-D200M', 'L8-d384-h6-D200M', 'L8-d512-h8-D200M']
 envolvente con preq: ['L4-d128-h2-D25M', 'L4-d128-h2-D75M', 'L4-d128-h2-D200M', 'L6-d192-h3-D200M', 'L8-d256-h4-D200M', 'L8-d384-h6-D200M', 'L8-d512-h8-D200M']
 
-== 5. JIC sobre las 15 corridas (N_inf = 0) ==
+== 5. JSP sobre las 15 corridas (N_inf = 0) ==
 envolvente en Joules (e_total): ['L4-d128-h2-D25M', 'L4-d128-h2-D75M', 'L6-d192-h3-D75M', 'L8-d256-h4-D75M', 'L8-d256-h4-D200M', 'L8-d384-h6-D200M', 'L8-d512-h8-D200M']
 envolvente en FLOPs:          ['L4-d128-h2-D25M', 'L4-d128-h2-D75M', 'L6-d192-h3-D75M', 'L6-d192-h3-D200M', 'L8-d256-h4-D200M', 'L8-d384-h6-D200M', 'L8-d512-h8-D200M']
 solo en una: ['L6-d192-h3-D200M', 'L8-d256-h4-D75M']

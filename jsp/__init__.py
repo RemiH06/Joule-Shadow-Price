@@ -1,4 +1,4 @@
-"""JIC: Joule Information Criterion. La fórmula está en joule_information_criterion.py."""
+"""JSP: Joule Shadow Price. La fórmula está en joule_shadow_price.py."""
 
 from .analysis import (
     Extremes,
@@ -22,11 +22,11 @@ from .energy import (
 )
 from .flops import ByteCount, FlopCount, count_torch_bytes, count_torch_flops, sparse_linear_flops
 from .hardware import HardwareProfile, detect_hardware, estimate_energy_budget
-from .joule_information_criterion import (
+from .joule_shadow_price import (
     Candidate,
-    JICResult,
+    JSPResult,
     ResourceCandidate,
-    ResourceJICResult,
+    ResourceJSPResult,
     ShadowPrice,
     ShadowPrices,
     compare,
@@ -47,7 +47,7 @@ from .uncertainty import (
     Tie,
     bootstrap_selection,
     cheapest_tied,
-    jic_ties,
+    jsp_ties,
     n_inf_decisions,
     perfect_information,
 )
@@ -55,7 +55,7 @@ from .risk import aic_risk, binary_risk, categorical_risk, gaussian_risk
 
 __all__ = [
     "Candidate",
-    "JICResult",
+    "JSPResult",
     "ShadowPrice",
     "compare",
     "evaluate",
@@ -65,7 +65,7 @@ __all__ = [
     "pareto_frontier",
     "shadow_price",
     "ResourceCandidate",
-    "ResourceJICResult",
+    "ResourceJSPResult",
     "ShadowPrices",
     "compare_resources",
     "evaluate_resources",
@@ -80,7 +80,7 @@ __all__ = [
     "hypervolume",
     "extremes",
     "Tie",
-    "jic_ties",
+    "jsp_ties",
     "cheapest_tied",
     "SelectionBootstrap",
     "bootstrap_selection",

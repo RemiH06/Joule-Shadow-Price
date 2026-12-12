@@ -1,12 +1,12 @@
-# I5. JIC con LLMs: tamaño, ajuste fino y cuantización con N_inf en tokens
+# I5. JSP con LLMs: tamaño, ajuste fino y cuantización con N_inf en tokens
 
-Iteración 5 de la investigación sobre JIC (2026-12-08). Scripts `pixilate/i5_llm.py`
+Iteración 5 de la investigación sobre JSP (2026-12-08). Scripts `pixilate/i5_llm.py`
 (ajuste, r̂ y energía, en el WSL de Pixilate), `pixilate/i5_correr.sh` y
 `pixilate/i5_resumen.py`; datos en `pixilate/resultados/i5/`.
 
 ## Preguntas
 
-1. **¿JIC funciona con LLMs tal cual?** r̂ en nats por token, e_inf por token generado y
+1. **¿JSP funciona con LLMs tal cual?** r̂ en nats por token, e_inf por token generado y
    N_inf en tokens: ¿hace falta tocar la fórmula o basta con cambiar de unidad?
 2. **Base, ajuste fino o cuantizado** (punto 11): ¿cuál entra a la envolvente y con qué
    N_inf?
@@ -102,7 +102,7 @@ sdpa, J por token, energía total:
 - **E3 en un LLM**: eager gasta 5 a 23 % más que sdpa. Con 256 tokens la atención es una
   parte chica del costo; la ventaja de flash de I1 (3 a 5×) crece con L.
 
-### 4. JIC con N_inf en tokens
+### 4. JSP con N_inf en tokens
 
 Candidatos con e_inf = decodificación con lote 16 (servicio por lotes). Envolvente convexa:
 
@@ -182,9 +182,9 @@ MAPE: modelo físico 49 %, solo FLOPs 68 %.
 
 ## Respuestas
 
-1. **JIC funciona con LLMs sin cambios**: r̂ en nats por token es la longitud de código de
+1. **JSP funciona con LLMs sin cambios**: r̂ en nats por token es la longitud de código de
    I3, N_inf en tokens es el tipo de cambio, y `LifecycleCandidate`, `budget_route`,
-   `shadow_price` y `jic_ties` se usaron tal cual. Lo único nuevo es que e_inf depende del
+   `shadow_price` y `jsp_ties` se usaron tal cual. Lo único nuevo es que e_inf depende del
    régimen (prefill o decodificación, y el lote) más que del modelo: elegir el régimen es
    parte de declarar el uso, como N_inf.
 2. **Con el preentrenamiento hundido, el tamaño gana con poco uso y el modelo chico con
@@ -211,11 +211,11 @@ MAPE: modelo físico 49 %, solo FLOPs 68 %.
   de decodificación (0.2 % con lote 1, ~2 % con lote 16).
 - **El preentrenamiento como costo hundido es una postura.** Quien entrena la base desde cero
   lo pagaría como E_train (Qwen2.5 vio ~18 billones de tokens); amortizado entre usuarios,
-  sería E_pre/usuarios. JIC lo admite como cualquier E_train; aquí se dejó fuera porque la
+  sería E_pre/usuarios. JSP lo admite como cualquier E_train; aquí se dejó fuera porque la
   decisión estudiada es la de quien descarga el modelo.
 - Una sola sesión de medición con la sesión de Windows abierta (P_idle ~17 W, estable).
 
-## Consecuencias para JIC
+## Consecuencias para JSP
 
 - **El régimen de servicio es parte de N_inf.** Declarar "1e6 tokens" no basta: con lote 1
   cuestan 14 veces más que con lote 16, y la envolvente cambia (nf4 entra o no). Para LLMs,

@@ -1,12 +1,14 @@
 """
-JIC v2: Joule Information Criterion. Única fuente de verdad de la fórmula.
+JSP v2: Joule Shadow Price. Única fuente de verdad de la fórmula.
 
-    JIC(m) = r̂(m) + μ·C(m)
+JSP es el criterio completo; μ es el precio sombra. Hasta el 2026-12-12 se llamó JIC.
+
+    JSP(m) = r̂(m) + μ·C(m)
     C(m)   = E_train + N_inf·e_inf                    (Joules)
     μ      = dual de la restricción de presupuesto del LP
              min Σ wᵢ r̂ᵢ   s.a.  Σ wᵢ Cᵢ ≤ B,  Σ wᵢ = 1,  w ≥ 0
 
-- r̂: riesgo por ejemplo fuera de muestra (ver `jic.risk`), en nats de
+- r̂: riesgo por ejemplo fuera de muestra (ver `jsp.risk`), en nats de
   deviance por ejemplo.
 - C: costo energético del ciclo de vida. `N_inf` (predicciones esperadas) es
   el tipo de cambio entre energía de entrenamiento e inferencia; `N_inf = 0`
@@ -16,7 +18,7 @@ JIC v2: Joule Information Criterion. Única fuente de verdad de la fórmula.
 
 Qué cambió respecto a v1 (`D + log(FLOPs) + μ·E + 2k`):
 - 2k contaba doble con deviance de validación y dominaba la suma. La
-  corrección de Akaike vive ahora en `jic.risk.aic_risk`, para cuando solo
+  corrección de Akaike vive ahora en `jsp.risk.aic_risk`, para cuando solo
   hay deviance de entrenamiento.
 - log(FLOPs) pesaba ~20 nats contra miles y su escala no cuadraba. Los FLOPs
   pasan al modelo físico de energía (e_flop·FLOPs + e_byte·bytes +
@@ -29,14 +31,14 @@ Qué cambió respecto a v1 (`D + log(FLOPs) + μ·E + 2k`):
 
 Consecuencias que el notebook usa:
 - Solo los modelos de la envolvente convexa inferior de (C, r̂) pueden ganar
-  JIC para algún μ ≥ 0 (`lower_convex_hull`).
+  JSP para algún μ ≥ 0 (`lower_convex_hull`).
 - El LP puede mezclar dos modelos; elegir uno solo abre una brecha de
   dualidad (`ShadowPrice.duality_gap`), que es 0 cuando el presupuesto cae en
   un vértice de la envolvente o no se agota.
 - Forma general con K recursos (`shadow_prices`): un μ_k por presupuesto.
 
 Invariancia de escala: cambiar de J a mJ multiplica C y B por 1000 y divide μ
-entre 1000. El ranking y el valor de JIC no cambian. Ninguna constante de la
+entre 1000. El ranking y el valor de JSP no cambian. Ninguna constante de la
 fórmula depende de unidades.
 """
 
@@ -68,9 +70,9 @@ class Candidate:
 
 
 @dataclass(frozen=True)
-class JICResult:
+class JSPResult:
     name: str
-    jic: float
+    jsp: float
     risk: float
     cost_joules: float
     energy_term: float
@@ -86,13 +88,13 @@ def lifecycle_cost(e_train: float, e_inf: float, n_inf: float) -> float:
     return e_train + n_inf * e_inf
 
 
-def evaluate(candidate: Candidate, mu: float) -> JICResult:
+def evaluate(candidate: Candidate, mu: float) -> JSPResult:
     if mu < 0:
         raise ValueError(f"μ es un precio sombra y no puede ser negativo, se recibió {mu}.")
     energy_term = mu * candidate.cost_joules
-    return JICResult(
+    return JSPResult(
         name=candidate.name,
-        jic=candidate.risk + energy_term,
+        jsp=candidate.risk + energy_term,
         risk=candidate.risk,
         cost_joules=candidate.cost_joules,
         energy_term=energy_term,
@@ -100,9 +102,9 @@ def evaluate(candidate: Candidate, mu: float) -> JICResult:
     )
 
 
-def compare(candidates: Sequence[Candidate], mu: float) -> tuple[JICResult, ...]:
-    """Evalúa todos y los ordena por JIC ascendente (mejor primero)."""
-    return tuple(sorted((evaluate(c, mu) for c in candidates), key=lambda r: r.jic))
+def compare(candidates: Sequence[Candidate], mu: float) -> tuple[JSPResult, ...]:
+    """Evalúa todos y los ordena por JSP ascendente (mejor primero)."""
+    return tuple(sorted((evaluate(c, mu) for c in candidates), key=lambda r: r.jsp))
 
 
 # ---------------------------------------------------------------------------
@@ -193,7 +195,7 @@ def shadow_price(
 # Forma general: un precio sombra por recurso
 # ---------------------------------------------------------------------------
 #
-#   JIC(m) = r̂(m) + Σ_k μ_k·C_k(m)
+#   JSP(m) = r̂(m) + Σ_k μ_k·C_k(m)
 #   μ = duales de  min Σ wᵢ r̂ᵢ  s.a.  Σ wᵢ C_kᵢ ≤ B_k (k = 1..K), Σ wᵢ = 1, w ≥ 0
 #
 # Cada recurso tiene sus unidades (J de entrenamiento, J de inferencia,
@@ -222,9 +224,9 @@ class ResourceCandidate:
 
 
 @dataclass(frozen=True)
-class ResourceJICResult:
+class ResourceJSPResult:
     name: str
-    jic: float
+    jsp: float
     risk: float
     penalty: float  # Σ μ_k·C_k
     mu: tuple[float, ...]
@@ -244,7 +246,7 @@ class ShadowPrices:
     budgets: tuple[float, ...]
 
 
-def evaluate_resources(candidate: ResourceCandidate, mu: Sequence[float]) -> ResourceJICResult:
+def evaluate_resources(candidate: ResourceCandidate, mu: Sequence[float]) -> ResourceJSPResult:
     if len(mu) != len(candidate.costs):
         raise ValueError(
             f"'{candidate.name}' tiene {len(candidate.costs)} costos y se recibieron {len(mu)} precios."
@@ -252,13 +254,13 @@ def evaluate_resources(candidate: ResourceCandidate, mu: Sequence[float]) -> Res
     if any(m < 0 for m in mu):
         raise ValueError(f"Los precios sombra no pueden ser negativos, se recibió {tuple(mu)}.")
     penalty = sum(m * c for m, c in zip(mu, candidate.costs))
-    return ResourceJICResult(candidate.name, candidate.risk + penalty, candidate.risk, penalty, tuple(mu))
+    return ResourceJSPResult(candidate.name, candidate.risk + penalty, candidate.risk, penalty, tuple(mu))
 
 
 def compare_resources(
     candidates: Sequence[ResourceCandidate], mu: Sequence[float]
-) -> tuple[ResourceJICResult, ...]:
-    return tuple(sorted((evaluate_resources(c, mu) for c in candidates), key=lambda r: r.jic))
+) -> tuple[ResourceJSPResult, ...]:
+    return tuple(sorted((evaluate_resources(c, mu) for c in candidates), key=lambda r: r.jsp))
 
 
 def shadow_prices(

@@ -1,6 +1,6 @@
 # I2. El mismo modelo corrido de otra forma: la ejecución como candidato y un modelo físico de energía
 
-Iteración 2 de la investigación sobre JIC. Medido el 2026-12-07 en Pixilate (RTX 3060).
+Iteración 2 de la investigación sobre JSP. Medido el 2026-12-07 en Pixilate (RTX 3060).
 Datos en `pixilate/resultados/i2_*`, scripts en `pixilate/i2_bert.py`,
 `pixilate/i2_topes.ps1`, `pixilate/i2_ncu.py` y `pixilate/i2_resumen.py`.
 
@@ -8,7 +8,7 @@ Datos en `pixilate/resultados/i2_*`, scripts en `pixilate/i2_bert.py`,
 
 1. **Ejecución como candidato.** Una red ya entrenada admite varias formas de correrla
    (precisión, kernel de atención, lote, tope de potencia de la GPU), y cada una cambia la
-   energía por predicción. Para el LP de JIC cada par (modelo, ejecución) es un candidato
+   energía por predicción. Para el LP de JSP cada par (modelo, ejecución) es un candidato
    más: no distingue entre "otro modelo" y "el mismo modelo corrido de otra forma". ¿Entra
    alguna configuración no trivial a la envolvente convexa? ¿Cuánta frontera se gana sin
    tocar los pesos?
@@ -38,7 +38,7 @@ Datos en `pixilate/resultados/i2_*`, scripts en `pixilate/i2_bert.py`,
 
 ## Protocolo de medición
 
-El de I1: `jic.measure_repeated` con ventana de 2 s y calentamiento de 0.5 s, 5
+El de I1: `jsp.measure_repeated` con ventana de 2 s y calentamiento de 0.5 s, 5
 repeticiones por punto y orden rotado entre configuraciones. Los Bakers se pausaron.
 
 - **Reposo:** se midió P_idle 20 s al inicio y 20 s al final de cada sesión. El inicial
@@ -90,7 +90,7 @@ tiempo por predicción entre paréntesis:
   misma salida. En lote 1 el tope casi no cambia nada (la diferencia queda dentro del CV),
   porque la GPU nunca llega a él.
 
-**Envolvente de JIC.** Con C = E_train + N_inf·e_inf y N_inf = 1e6, los vértices de la
+**Envolvente de JSP.** Con C = E_train + N_inf·e_inf y N_inf = 1e6, los vértices de la
 envolvente convexa inferior son:
 
 | Configuración | r̂ | C (J) | Costo relativo |
@@ -122,7 +122,7 @@ de rendimiento (`ERR_NVGPUCTRPERM`). No bastó con poner `RmProfilingAdminOnly =
 registro de Windows (dos llaves, dos reinicios), y los foros de NVIDIA no confirman que el
 interruptor del Panel de control funcione en WSL.
 
-En su lugar, la librería ganó `jic.count_torch_bytes`, la contraparte de
+En su lugar, la librería ganó `jsp.count_torch_bytes`, la contraparte de
 `count_torch_flops`. Intercepta cada operación de aten (`TorchDispatchMode`), suma los
 bytes que lee y escribe, y no cobra las vistas ni las salidas que son alias de una
 entrada (p. ej. dropout en evaluación). También cuenta las operaciones, que aproximan los
@@ -192,7 +192,7 @@ FLOP, contra 3.1 veces en Horowitz.
 
 1. **La ejecución es una dimensión de la frontera, no un detalle de implementación.** Con
    los mismos pesos, la energía por predicción de bert-mini va de 15 a 284 mJ (19 veces) y
-   r̂ no cambia más de 1e-4 nats. Para JIC esto entra sin tocar la fórmula: cada ejecución
+   r̂ no cambia más de 1e-4 nats. Para JSP esto entra sin tocar la fórmula: cada ejecución
    es un candidato del LP.
 2. **El tope de potencia demuestra que FLOPs y bytes no bastan, ni siquiera juntos.** A
    100 W la GPU hace exactamente el mismo trabajo con 28 a 31 % menos energía. Ningún
@@ -224,7 +224,7 @@ FLOP, contra 3.1 veces en Horowitz.
 - **Un 100 W bajo carga sostenida** puede comportarse distinto en corridas de horas (la
   temperatura cambia el consumo estático). Aquí cada ventana dura 2 s.
 
-## Consecuencias para JIC
+## Consecuencias para JSP
 
 - **La librería no cambia de fórmula.** Los candidatos de ejecución entran al LP como
   cualquier otro. Hace falta un modo de nombrarlos y generarlos (producto cartesiano de

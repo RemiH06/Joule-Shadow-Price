@@ -1,7 +1,8 @@
 [project]
-name = "jic"
+# En PyPI `jsp` ya es otro paquete (jsonpath); el módulo que se importa sí es `jsp`.
+name = "joule-shadow-price"
 version = "0.2.0"
-description = "Joule Information Criterion: seleccion de modelos que pondera el riesgo predictivo contra la energia medida, con el precio de la energia sacado del dual de un LP."
+description = "Joule Shadow Price: seleccion de modelos que pondera el riesgo predictivo contra la energia medida, con el precio de la energia sacado del dual de un LP."
 requires-python = ">=3.10"
 dependencies = [
     "numpy>=1.24.0",
@@ -20,4 +21,4 @@ requires = ["setuptools>=68.0"]
 build-backend = "setuptools.build_meta"
 
 [tool.setuptools.packages.find]
-include = ["jic*"]
+include = ["jsp*"]

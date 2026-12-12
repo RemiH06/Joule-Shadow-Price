@@ -4,7 +4,7 @@ import time
 
 import pytest
 
-from jic import energy
+from jsp import energy
 
 
 class FakeNVML:

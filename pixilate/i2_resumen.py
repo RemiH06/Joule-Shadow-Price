@@ -1,8 +1,8 @@
 """
-Resumen de I2 (corre en cualquier máquina con `jic`):
+Resumen de I2 (corre en cualquier máquina con `jsp`):
 
 1. e_inf por configuración de ejecución de bert-mini (precisión, atención, lote, tope).
-2. JIC sobre esas configuraciones: qué vértices tiene la envolvente convexa con N_inf dado.
+2. JSP sobre esas configuraciones: qué vértices tiene la envolvente convexa con N_inf dado.
 3. Modelo físico E = e_flop·FLOPs + e_byte·bytes (+ P_static·t) ajustado con E3 y bert-mini:
    coeficientes, error dentro de muestra, dejando una configuración fuera y de un
    experimento al otro.
@@ -22,7 +22,7 @@ from pathlib import Path
 import numpy as np
 from scipy.optimize import nnls
 
-from jic import Candidate, lower_convex_hull, shadow_price
+from jsp import Candidate, lower_convex_hull, shadow_price
 
 R = Path("pixilate/resultados")
 cv = lambda x: st.stdev(x) / st.mean(x) if len(x) > 1 else 0.0
@@ -81,10 +81,10 @@ def tabla_energia(E) -> None:
                   f"rango {min(rel):+.1%} a {max(rel):+.1%}")
 
 
-def jic(E, n_inf: float) -> None:
+def jsp(E, n_inf: float) -> None:
     riesgo = {(r["precision"], r["atencion"]): float(r["riesgo"]) for r in leer(R / "i2_riesgo.csv")}
     e_train = float(leer(R / "i2_entrenamiento.csv")[0]["joules"])
-    print(f"\n== JIC sobre configuraciones de ejecución (E_train = {e_train:.0f} J, N_inf = {n_inf:.0e}) ==")
+    print(f"\n== JSP sobre configuraciones de ejecución (E_train = {e_train:.0f} J, N_inf = {n_inf:.0e}) ==")
     for (p, a), r in sorted(riesgo.items()):
         print(f"  r̂ {p:5} {a:6} {r:.5f}")
     primera = {}  # cada tope con su primera sesión
@@ -206,7 +206,7 @@ def main() -> None:
     args = p.parse_args()
     E = energia_bert()
     tabla_energia(E)
-    jic(E, args.n_inf)
+    jsp(E, args.n_inf)
     modelo_fisico(E)
 
 

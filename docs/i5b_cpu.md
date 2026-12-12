@@ -1,6 +1,6 @@
 # I5b. CPU contra GPU: el dispositivo como candidato y el CPU en la cuenta
 
-Iteración 5b de la investigación sobre JIC (2026-12-09, punto 12). Scripts
+Iteración 5b de la investigación sobre JSP (2026-12-09, punto 12). Scripts
 `pixilate/i5b_cpu.py` (paquete del CPU), `pixilate/i5b_llm.py` (r̂ en fp32 y energía con
 GPU + CPU), `pixilate/i5b_correr.sh` y `pixilate/i5b_resumen.py`; datos en
 `pixilate/resultados/i5b/` (`resumen.txt` con energía total, `resumen_dinamica.txt` con
@@ -96,7 +96,7 @@ régimen de servicio, que ya es parte del uso declarado desde I5:
   prefill (limitado por cómputo) cuesta 5 veces más porque emula la aritmética. Es el
   argumento de I2 en otro dispositivo: el número de FLOPs no cambia y la energía sí, según
   qué limita.
-- **Sí hay cruces entre tamaños.** El 0.5B en CPU contra el 1.5B en GPU cruza en JIC (con
+- **Sí hay cruces entre tamaños.** El 0.5B en CPU contra el 1.5B en GPU cruza en JSP (con
   el μ de N_inf = 1e5) entre 1e4 y 1.5e5 tokens. En costo puro cruza entre 8e3 y 7e4 tokens
   cuando el 0.5B lleva un LoRA más caro. Es el mismo cruce de tamaño de I5, ahora con el 0.5B
   servido desde el CPU.
@@ -108,13 +108,13 @@ la decodificación con lote 1 en bf16). La energía total es la de la máquina, 
 dispositivo que trabaja: un servidor sin GPU no pagaría esos 10 W. Aquí, como la máquina es
 una sola, cuentan.
 
-## Qué cambia para JIC
+## Qué cambia para JSP
 
 - Nada en la fórmula: el dispositivo es una ejecución más del LP, como la precisión o el
   tope de potencia en I2.
 - **La frontera del sistema importa más que el modelo físico.** Contar o no el CPU
   multiplica e_inf de 2 a 4 en la decodificación; en I2, el modelo físico erraba 17 %. La
-  primera decisión al aplicar JIC es qué se mide (GPU, paquete, máquina, reposo incluido o
+  primera decisión al aplicar JSP es qué se mide (GPU, paquete, máquina, reposo incluido o
   no), y hay que declararla como B y N_inf.
 - La energía de I5 sin CPU vale como comparación entre candidatos en GPU, no como e_inf
   absoluto.

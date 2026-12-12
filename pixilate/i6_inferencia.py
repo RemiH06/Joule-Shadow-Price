@@ -32,7 +32,7 @@ import torch
 import i6_llm as i6
 
 i6.sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
-from jic import count_torch_bytes, count_torch_flops, idle_power, measure_gpu_energy, torch_gpu_warmup
+from jsp import count_torch_bytes, count_torch_flops, idle_power, measure_gpu_energy, torch_gpu_warmup
 
 NUEVOS = 64
 CTX_MAX = 2048          # RoPE no tiene parámetros: los pesos de ctx 256 corren con posiciones mayores

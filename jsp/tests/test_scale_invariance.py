@@ -9,7 +9,7 @@ from dataclasses import replace
 
 import numpy as np
 
-from jic import Candidate, binary_risk, categorical_risk, compare, gaussian_risk, shadow_price
+from jsp import Candidate, binary_risk, categorical_risk, compare, gaussian_risk, shadow_price
 
 CANDIDATES = [
     Candidate("chico", risk=0.70, cost_joules=10.0),
@@ -24,7 +24,7 @@ def test_joules_to_millijoules_reconverting_mu_keeps_ranking_and_value():
     in_mj = compare([replace(c, cost_joules=c.cost_joules * 1000) for c in CANDIDATES], mu / 1000)
     assert [r.name for r in in_j] == [r.name for r in in_mj]
     for a, b in zip(in_j, in_mj):
-        assert math.isclose(a.jic, b.jic, rel_tol=1e-12)
+        assert math.isclose(a.jsp, b.jsp, rel_tol=1e-12)
 
 
 def test_shadow_price_converts_with_the_unit():
@@ -53,7 +53,7 @@ def test_risk_does_not_depend_on_n():
 
 
 def test_flashattention_case_same_risk_less_energy_wins():
-    """Mismos FLOPs y riesgo, menos energía: FIC empataba, JIC no."""
+    """Mismos FLOPs y riesgo, menos energía: FIC empataba, JSP no."""
     estandar = Candidate("atencion_estandar", risk=0.5, cost_joules=100.0)
     flash = Candidate("flash_attention", risk=0.5, cost_joules=75.0)
     assert compare([estandar, flash], mu=0.01)[0].name == "flash_attention"

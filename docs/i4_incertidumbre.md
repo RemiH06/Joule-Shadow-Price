@@ -1,14 +1,14 @@
-# I4. La decisión de JIC con barras de error
+# I4. La decisión de JSP con barras de error
 
-Iteración 4 de la investigación sobre JIC (2026-12-08). Librería en `jic/uncertainty.py`
-(tests en `jic/tests/test_uncertainty.py`); datos regenerados en Pixilate con
+Iteración 4 de la investigación sobre JSP (2026-12-08). Librería en `jsp/uncertainty.py`
+(tests en `jsp/tests/test_uncertainty.py`); datos regenerados en Pixilate con
 `pixilate/i4_eo.py` sobre el código del proyecto de EO, resumen con
 `pixilate/i4_resumen.py`, resultados en `pixilate/resultados/i4/`.
 
 ## Preguntas
 
 1. **r̂ es una estimación** (punto 6). Cuando dos candidatos difieren en r̂ por menos de su
-   error, ¿JIC elige o empata? ¿Qué tan estable es la elección del LP si se repite con otra
+   error, ¿JSP elige o empata? ¿Qué tan estable es la elección del LP si se repite con otra
    muestra de validación y otra medición de energía?
 2. **N_inf no se conoce** (punto 4). ¿Qué cambia si las predicciones futuras son una
    distribución en vez de un número? ¿Cuánto cuesta decidir antes de saberlo?
@@ -53,7 +53,7 @@ modelos y de los ejemplos, que es como se mide (ventanas separadas). Con μ = 0 
 no entra.
 
 Un candidato **empata** con el ganador si Δ_i ≤ z·EE, con z = 1 por defecto
-(`jic_ties`). La regla de un error estándar (Breiman, Friedman, Olshen y Stone 1984;
+(`jsp_ties`). La regla de un error estándar (Breiman, Friedman, Olshen y Stone 1984;
 Hastie, Tibshirani y Friedman 2009, sección 7.10) elige, entre los que empatan, el más
 simple; aquí, el más barato (`cheapest_tied`). Es la forma explícita de la preferencia de
 diseño del proyecto: cuando la diferencia en riesgo no se distingue del ruido, decide la
@@ -80,7 +80,7 @@ mlp52 (9.4 J), mlp53, mlp34 y mlp27. mlp26 y mlp52 empatan exactamente (Δ = 1e-
 hallazgo de I3, con B entre dos vértices el μ del LP hace empatar a los vecinos. La regla
 de un EE rompe ese empate hacia el más barato, mlp52, que también es el vértice que cabe en
 B. El modelo único de EO, mlp51 (17.7 J), queda a 0.0066 con EE 0.0042: no empata con el
-ganador de JIC, porque elegir el de menor r̂ que cabe no es lo mismo que minimizar JIC.
+ganador de JSP, porque elegir el de menor r̂ que cabe no es lo mismo que minimizar JSP.
 
 **IMDb con μ = 0.** Gana mlp16 (MLP sobre TF-IDF, 106 J, r̂ 0.456). Tres distilbert
 empatan con él: 0.459, 0.460 y 0.466, con EE de 0.015. La regla de un EE elige mlp16:
@@ -126,7 +126,7 @@ EE_total 0.0066). La semilla ensancha el intervalo, pero en estos datos no mueve
 decisión. En prueba, con tres semillas, la DE había salido de 0.001 a 0.013 (EO): mismo
 orden.
 
-Para usar `jic_ties` con semilla, el EE de la semilla se suma como un término más. La
+Para usar `jsp_ties` con semilla, el EE de la semilla se suma como un término más. La
 función acepta `cost_se` y no un término de semilla; con DE de semilla conocidas, la
 corrección se hace sobre `Tie.se` como arriba (`i4_resumen.semillas`). No se agrega a la
 librería mientras no haya un segundo uso.
@@ -151,7 +151,7 @@ Tres lecturas:
   que elegía EO (mlp51) gana en una de cada cuatro remuestras y casi nunca está en la
   envolvente (0.3 %). Elegir "el de menor r̂ que cabe en B" amplifica el ruido, porque
   cerca del presupuesto hay muchos candidatos casi iguales. La envolvente y la regla de un
-  EE sobre JIC son más estables.
+  EE sobre JSP son más estables.
 - **μ tiene un intervalo ancho cuando la frontera es plana.** En smoking el intervalo de
   90 % cubre un orden de magnitud: con varios candidatos cerca de B, la pendiente de la
   envolvente cambia de vecino a vecino entre remuestras. En IMDb, con la frontera más
@@ -167,7 +167,7 @@ Con N_inf aleatorio, C_i(N) = E_train,i + N·e_inf,i también lo es. Para una me
 LP, C_w(N) = Σ wᵢ E_train,i + N·Σ wᵢ e_inf,i, que es lineal y no decreciente en N porque
 e_inf ≥ 0. De ahí:
 
-**Proposición 1 (costo esperado).** Con μ fijo, E[JIC_i] = r̂_i + μ·C_i(E[N]). El
+**Proposición 1 (costo esperado).** Con μ fijo, E[JSP_i] = r̂_i + μ·C_i(E[N]). El
 presupuesto sobre el costo esperado, E[C_w] ≤ B, es el LP evaluado en E[N].
 
 **Proposición 2 (restricción probabilística).** P(C_w(N) ≤ B) ≥ 1 − α equivale a
@@ -250,13 +250,13 @@ semilla significa cosas distintas en cada muestreador, pero da el conteo).
   Con población 10 y 40 a 60 trials son 4 a 6 generaciones, y a veces no llega a los modelos
   baratos: su E_train mínimo va de 5.5 a 15.7 J en smoking, contra 4.9 a 5.9 J con TPE. El
   hipervolumen en log E premia justo ese extremo barato.
-- **Para JIC importa la parte barata de la frontera**, que es donde cae el presupuesto
+- **Para JSP importa la parte barata de la frontera**, que es donde cae el presupuesto
   cuando μ es grande. Con presupuestos de decenas de trials, TPE es la opción por defecto.
   No se probó NSGA-II con más trials ni con otra población.
 
 ## 5. Supuestos de uso (punto 14)
 
-Lo que JIC supone de quien lo usa, con la parte formal que lo respalda:
+Lo que JSP supone de quien lo usa, con la parte formal que lo respalda:
 
 1. **r̂ de validación con su deviance por ejemplo.** Guardar las deviances por ejemplo, no
    solo la media: sin ellas no hay error pareado ni bootstrap (EO tuvo que reentrenar 200

@@ -5,7 +5,7 @@ import math
 import numpy as np
 import pytest
 
-from jic import (
+from jsp import (
     Candidate,
     aic_risk,
     binary_risk,
@@ -53,7 +53,7 @@ def test_aic_risk():
 
 def test_evaluate_is_risk_plus_mu_cost():
     r = evaluate(Candidate("m", risk=0.3, cost_joules=50.0), mu=0.002)
-    assert math.isclose(r.jic, 0.4)
+    assert math.isclose(r.jsp, 0.4)
 
 
 def test_mu_zero_ranks_by_risk_only():

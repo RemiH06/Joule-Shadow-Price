@@ -1,7 +1,7 @@
 """
 Análisis sobre la envolvente: qué modelo gana según N_inf, cuánto puede moverse μ
 antes de cambiar la elección, hipervolumen y extremos. Funciones puras sobre los
-tipos de `joule_information_criterion`; la fórmula no vive aquí.
+tipos de `joule_shadow_price`; la fórmula no vive aquí.
 
 Unidades: r̂ en nats por ejemplo, energía en Joules, μ en nats por ejemplo por
 Joule, N_inf en predicciones. Ningún resultado de este módulo depende de la
@@ -14,7 +14,7 @@ import math
 from dataclasses import dataclass
 from typing import Sequence
 
-from .joule_information_criterion import (
+from .joule_shadow_price import (
     Candidate,
     compare,
     lifecycle_cost,
@@ -58,7 +58,7 @@ def n_inf_crossing(
 
     Sin μ, empate de costo: N* = ΔE_train / Δe_inf, el punto en que el modelo de
     entrenamiento barato y predicción cara deja de ser el más barato. Con μ,
-    empate de JIC: r̂_a + μ·C_a(N) = r̂_b + μ·C_b(N).
+    empate de JSP: r̂_a + μ·C_a(N) = r̂_b + μ·C_b(N).
     """
     if mu is not None and mu <= 0:
         raise ValueError(f"μ debe ser > 0 para que N_inf importe, se recibió {mu}.")
@@ -143,7 +143,7 @@ class MuRange:
 def mu_ranges(candidates: Sequence[Candidate]) -> tuple[MuRange, ...]:
     """
     Intervalo de μ en que cada vértice de la envolvente convexa inferior es la
-    elección de JIC, ordenados por costo. El más barato llega a μ = ∞ y el de
+    elección de JSP, ordenados por costo. El más barato llega a μ = ∞ y el de
     menor riesgo baja a μ = 0. Con el presupuesto B entre los costos de dos
     vértices vecinos, el μ del LP es la frontera común de sus intervalos.
     """
@@ -196,7 +196,7 @@ class Extremes:
     """Qué gana según lo que se optimice."""
 
     min_risk: Candidate      # μ = 0: solo riesgo
-    jic: Candidate           # balance con el μ dado
+    jsp: Candidate           # balance con el μ dado
     min_cost: Candidate      # solo energía: el más barato de la frontera de Pareto
     max_risk: Candidate      # referencia de lo peor medido
 
@@ -204,10 +204,10 @@ class Extremes:
 def extremes(candidates: Sequence[Candidate], mu: float) -> Extremes:
     if not candidates:
         raise ValueError("Se necesita al menos un candidato.")
-    jic_name = compare(candidates, mu)[0].name
+    jsp_name = compare(candidates, mu)[0].name
     return Extremes(
         min_risk=min(candidates, key=lambda c: (c.risk, c.cost_joules)),
-        jic=next(c for c in candidates if c.name == jic_name),
+        jsp=next(c for c in candidates if c.name == jsp_name),
         min_cost=pareto_frontier(candidates)[0],
         max_risk=max(candidates, key=lambda c: c.risk),
     )

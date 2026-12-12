@@ -1,6 +1,6 @@
 """
 Riesgo por ejemplo: la deviance media (-2·log L / n), en nats de deviance por
-ejemplo. Es el término r̂(m) de JIC v2.
+ejemplo. Es el término r̂(m) de JSP v2.
 
 Por qué por ejemplo y no la deviance total: la deviance total crece con n, así
 que el precio sombra μ (nats por ejemplo por Joule) cambiaba con el tamaño del conjunto de
@@ -10,7 +10,7 @@ nueva y μ deja de depender de n.
 Por qué no hay término 2k en el criterio: 2k es la corrección de sesgo de
 Akaike para la deviance *de entrenamiento*. Con deviance de validación sobra.
 Si un modelo solo se evalúa en entrenamiento (la logística del curso), la
-corrección vive aquí, en `aic_risk`, y no en la fórmula de JIC.
+corrección vive aquí, en `aic_risk`, y no en la fórmula de JSP.
 """
 
 from __future__ import annotations

@@ -1,5 +1,5 @@
 """
-I5: JIC con LLMs chicos. r̂ en nats por token, N_inf en tokens generados.
+I5: JSP con LLMs chicos. r̂ en nats por token, N_inf en tokens generados.
 
 Candidatos: Qwen2.5 {0.5B, 1.5B} × {base, LoRA con 1k o 8k reseñas} × {bf16, int8, nf4}.
 La tarea es modelado de lenguaje sobre las reseñas de IMDb del corte de EO (20k/5k
@@ -37,7 +37,7 @@ import torch
 os.environ["USE_HUB_KERNELS"] = "NO"
 os.environ.setdefault("PYTORCH_CUDA_ALLOC_CONF", "expandable_segments:True")  # menos fragmentación al tope
 
-from jic import count_torch_bytes, count_torch_flops, idle_power, measure_gpu_energy, measure_repeated, torch_gpu_warmup
+from jsp import count_torch_bytes, count_torch_flops, idle_power, measure_gpu_energy, measure_repeated, torch_gpu_warmup
 
 EO = Path("/mnt/c/Users/Pixilate2/Desktop/Personal/EO-Proyecto")
 sys.path.insert(0, str(EO))

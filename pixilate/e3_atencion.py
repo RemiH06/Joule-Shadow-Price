@@ -32,7 +32,7 @@ import torch
 import torch.nn.functional as F
 from torch.nn.attention import SDPBackend, sdpa_kernel
 
-from jic import count_torch_flops, idle_power, measure_repeated, torch_gpu_warmup
+from jsp import count_torch_flops, idle_power, measure_repeated, torch_gpu_warmup
 
 BACKENDS = {
     "math": SDPBackend.MATH,

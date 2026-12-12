@@ -6,7 +6,7 @@ web
 
 ## Pregunta
 
-¿Qué partes de JIC ya estaban publicadas, cuáles no aparecieron y qué resultados de I1 a I6
+¿Qué partes de JSP ya estaban publicadas, cuáles no aparecieron y qué resultados de I1 a I6
 coinciden o chocan con lo medido por otros?
 
 ## Respuesta corta
@@ -19,7 +19,8 @@ coinciden o chocan con lo medido por otros?
    entrenamiento más inferencia a calidad fija, en FLOPs y en dólares.
 3. **La lectura MDL de I3 coincide en gran parte con Finzi et al. (2026)**: código más corto con
    un límite de cómputo que paga repetir el entrenamiento y evaluar.
-4. **El acrónimo JIC está ocupado** por el *jump information criterion* (Biometrika, 2015).
+4. **El acrónimo JIC estaba ocupado** por el *jump information criterion* (Biometrika, 2015).
+   Por eso el criterio se llama ahora JSP (Joule Shadow Price).
 5. **Lo que no apareció** es la combinación: riesgo fuera de muestra por ejemplo, energía medida
    de todo el ciclo de vida y μ calculado como dual de un presupuesto declarado, aplicada a elegir
    modelo, ejecución y arquitectura.
@@ -47,17 +48,17 @@ La contribución defendible es esa combinación y su evidencia medida, no la for
 | Ignatov 2026 [S] | −ln ε + Σ λᵢ ln tᵢ | minimax sobre la frontera, sin presupuesto: λᵢ = αᵢ/(N+1) | cualquiera, en logaritmo |
 | Agarwal et al. 2011, 2012 [S, introducción] | riesgo, con cómputo total acotado | no hay precio: reparte el presupuesto de *buscar* | cómputo de ajustar |
 | Yang et al. 2019, ECC [S] | pérdida con energía ≤ presupuesto | variable dual durante la compresión | energía de inferencia, con un modelo ajustado a mediciones |
-| **JIC** | r̂ por ejemplo + μ·C | dual del LP para un B declarado | Joules medidos, entrenamiento + uso |
+| **JSP** | r̂ por ejemplo + μ·C | dual del LP para un B declarado | Joules medidos, entrenamiento + uso |
 
-**Moussa es el antecedente que hay que citar primero.** Lo que JIC tiene y no encontré ahí: r̂ fuera
+**Moussa es el antecedente que hay que citar primero.** Lo que JSP tiene y no encontré ahí: r̂ fuera
 de muestra en vez de penalización por parámetros, el valor de μ calculado a partir de B, la brecha
 de dualidad, el costo de entrenar dentro de C y energía medida. Una diferencia fina: Moussa sortea el
-modelo en cada tarea; la mezcla del LP de JIC sortea antes de entrenar (I3, sección 2.5). Semantic
+modelo en cada tarea; la mezcla del LP de JSP sortea antes de entrenar (I3, sección 2.5). Semantic
 Scholar lista dos trabajos que lo citan, ambos de química semiempírica, así que no parece haber pasado
 a aprendizaje automático.
 
 **Ignatov es el trabajo reciente más cercano (preprint del 15 de noviembre de 2026)** y comparte tres
-ideas con JIC:
+ideas con JSP:
 
 - Solo los vértices de la envolvente pueden ganar con algún precio. En sus 117 fronteras, la mediana
   de modelos eficientes que nunca ganan es 62.5 %.
@@ -66,7 +67,7 @@ ideas con JIC:
 - Un precio por recurso.
 
 Se separan en el costo y en el precio. Ignatov usa ln t, así que cada duplicación del costo pesa
-igual, y deduce el precio de la frontera porque supone que nadie lo declaró. JIC usa el costo
+igual, y deduce el precio de la frontera porque supone que nadie lo declaró. JSP usa el costo
 lineal porque su presupuesto es aditivo, y exige declarar B y N_inf. Son dos preguntas distintas:
 "qué punto es razonable si no sé el uso" contra "qué conviene con este presupuesto". Las envolventes
 no coinciden, porque una vive en (ln C, ln ε) y la otra en (C, r̂).
@@ -74,7 +75,7 @@ no coinciden, porque una vive en (ln C, ln ε) y la otra en (C, r̂).
 **La geometría es clásica.** Provost y Fawcett (2001) [R] comparan clasificadores con la envolvente
 convexa de la curva ROC cuando los costos son inciertos. En LLMs, RouterBench (Hu et al. 2024) [S]
 usa la envolvente no decreciente en (costo, calidad) y un "Zero router" que mezcla modelos al azar
-sobre ella: es el LP de JIC cuando solo cuenta el costo de uso. El "enrutador" que salió en I5 ya
+sobre ella: es el LP de JSP cuando solo cuenta el costo de uso. El "enrutador" que salió en I5 ya
 tenía nombre.
 
 Confianza: alta en que los componentes existen por separado; media en que la combinación no está
@@ -89,14 +90,14 @@ restricción que la sección 2.3 de I3, con FLOPs en vez de Joules.
 
 Diferencias:
 
-- **Pagan la descripción del modelo, |P|.** JIC no, porque el bloque de entrenamiento se codifica con
+- **Pagan la descripción del modelo, |P|.** JSP no, porque el bloque de entrenamiento se codifica con
   un código fijo igual para todos.
 - **El propósito es otro.** Ellos miden cuánta estructura hay en los datos y presentan su medida como
   el dual de elegir modelo: "elegir datos con cómputo fijo".
-- **Fijan T y no le ponen precio.** El multiplicador, su rango y la brecha son de JIC.
+- **Fijan T y no le ponen precio.** El multiplicador, su rango y la brecha son de JSP.
 
 También advierten que el código precuencial no da, en rigor, un programa para el modelo que corra en
-6ND. A JIC no lo tumba, porque no usa |P|, pero conviene no llamar "código del modelo" a r̂.
+6ND. A JSP no lo tumba, porque no usa |P|, pero conviene no llamar "código del modelo" a r̂.
 
 Antecedentes del código precuencial en redes: Blier y Ollivier (2018) [R] muestran que los métodos
 incrementales comprimen mucho mejor que los variacionales, y Bornschein et al. (2020, 2022) [R] lo
@@ -176,7 +177,9 @@ Confianza: alta en la forma; baja en trasladar coeficientes entre equipos.
 - **"FLOPs no es energía"** lo sostienen también Chung et al. (2026) [S] con 46 modelos: la energía
   depende de memoria y utilización. Es consenso, no hallazgo.
 
-### 6. El nombre
+### 6. El nombre: de JIC a JSP
+
+Hasta esta revisión el criterio se llamaba JIC (Joule Information Criterion).
 
 Xia y Qiu (2015, *Biometrika*) [R] propusieron el *jump information criterion* para contar saltos en
 curvas discontinuas: ajuste más una penalización por número y tamaño de los saltos. Zhao, Fan y Xia
@@ -187,13 +190,22 @@ La búsqueda de septiembre no lo encontró. Es el mismo tipo de choque que desca
 RIC, así que por la regla del proyecto es evidencia nueva. "Joule Information Criterion" como frase
 completa no dio ningún resultado: choca el acrónimo, no el nombre.
 
-**Queda por decidir.** Opciones:
+**Decidido el 2026-12-12: JSP (Joule Shadow Price).** Dos razones:
 
-1. Cambiar el nombre antes del texto único, que es cuando menos cuesta.
-2. Conservar JIC y declarar el choque en la primera página.
+1. JIC choca con un criterio de selección vigente.
+2. La v2 ya no tiene la penalización de un criterio de información. Es riesgo fuera de muestra con un
+   precio por Joule, y el nombre nuevo dice eso.
 
-Otro argumento para cambiarlo: la v2 ya no tiene la penalización de un criterio de información. Es
-riesgo fuera de muestra con un precio por Joule.
+JSP es el criterio completo; el precio sombra en sí es μ. La frase completa no dio resultados en
+OpenAlex ni en arXiv. El acrónimo sí tiene otro uso conocido: *job-shop scheduling problem*, en
+optimización combinatoria. Es un problema, no un criterio de selección, y por eso se acepta, pero
+conviene escribir el nombre completo en la primera mención.
+
+Descartados:
+
+- **WIC** (por watt): ya existen el *weighted-average information criterion* (Wu y Sepulveda, 1998)
+  y el WIC de Ishiguro y Sakamoto (1991). Además, el watt es potencia y aquí se paga energía.
+- **EIC**: ya es el *extended information criterion* (Ishiguro, Sakamoto y Kitagawa, 1997).
 
 ## Qué se puede afirmar y qué no
 
@@ -299,6 +311,9 @@ primeros. Los totales de OpenAlex son de texto libre y por eso son grandes.
 |---|---|---:|---|
 | OpenAlex | `"Joule Information Criterion"` | 0 | nombre completo libre |
 | OpenAlex | `"JIC" information criterion model selection` | 2,149 | pista del choque |
+| OpenAlex | `"Joule shadow price"` | 0 | nombre nuevo libre |
+| arXiv | `"Joule shadow price"` | 0 | nombre nuevo libre |
+| arXiv | `abs:"JSP" AND abs:"model selection"` | 0 | sin choque en selección de modelos |
 | OpenAlex | `"jump information criterion"` | 21 | Xia y Qiu; Zhao et al. |
 | OpenAlex | `computationally budgeted model selection oracle inequality` | 9,598 | Agarwal et al. |
 | OpenAlex | `minimum description length computational resources bounded decoding time model selection` | 25,315 | Finzi et al. |

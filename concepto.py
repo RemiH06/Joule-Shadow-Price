@@ -8,7 +8,7 @@ import numpy as np
 import plotly.graph_objects as go
 import plotly.io as pio
 
-from jic import (
+from jsp import (
     Candidate,
     LifecycleCandidate,
     budget_route,
@@ -22,7 +22,7 @@ from jic import (
 pio.renderers.default = "plotly_mimetype+png"
 
 GRIS, ACENTO, SEGUNDO, TINTA = "#b8b8b8", "#2f6f8f", "#c8553d", "#333333"
-pio.templates["jic"] = go.layout.Template(
+pio.templates["jsp"] = go.layout.Template(
     layout=dict(
         font=dict(family="Inter, Arial, sans-serif", size=13, color=TINTA),
         paper_bgcolor="white",
@@ -34,7 +34,7 @@ pio.templates["jic"] = go.layout.Template(
         margin=dict(l=70, r=30, t=60, b=60),
     )
 )
-pio.templates.default = "simple_white+jic"
+pio.templates.default = "simple_white+jsp"
 
 
 def fic(m2ll: float, flops: float, k: float, alpha=5.0, beta=0.5, lam=0.3, s=1e6) -> float:

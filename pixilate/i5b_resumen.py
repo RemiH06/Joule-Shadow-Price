@@ -27,7 +27,7 @@ import numpy as np
 import pandas as pd
 
 import i5_resumen as i5r  # agrega RAIZ al path y da ajustes() y energias() de I5
-from jic import LifecycleCandidate, budget_route, lower_convex_hull, n_inf_crossing, shadow_price
+from jsp import LifecycleCandidate, budget_route, lower_convex_hull, n_inf_crossing, shadow_price
 
 I5B = i5r.RAIZ / "pixilate" / "resultados" / "i5b"
 N_GRID = (0, 1e3, 1e4, 1e5, 1e6, 1e7, 1e8)
@@ -126,7 +126,7 @@ def cpu_contra_gpu(C: list[LifecycleCandidate], B: float, n_mu: list[float]) -> 
         print(f"     N_inf {n:8.0e}: {', '.join(det) if det else 'ninguno'}")
 
     # c) Cruces de N_inf entre los de CPU y los de GPU que alguna vez están en la envolvente.
-    #    Sin μ: empate de costo; con μ (del LP en n_mu): empate de JIC.
+    #    Sin μ: empate de costo; con μ (del LP en n_mu): empate de JSP.
     vistos = set().union(*en_env.values())
     pc = [c for c in cpu if c.name in vistos] or [min(cpu, key=lambda c: c.e_inf)]
     pg = [c for c in gpu if c.name in vistos]
@@ -145,7 +145,7 @@ def cpu_contra_gpu(C: list[LifecycleCandidate], B: float, n_mu: list[float]) -> 
             con_mu = {n: n_inf_crossing(a, b, mu) for n, mu in mus.items() if mu > 0}
             hay |= costo is not None or any(v is not None for v in con_mu.values())
             print(f"     {a.name:24} vs {b.name:24} costo {fmt(costo):>8}  "
-                  + "  ".join(f"JIC(μ de N={n:.0e}) {fmt(v)}" for n, v in con_mu.items()))
+                  + "  ".join(f"JSP(μ de N={n:.0e}) {fmt(v)}" for n, v in con_mu.items()))
     if not hay:
         print("     ningún par cruza: la elección entre CPU y GPU no depende de N_inf")
 
@@ -167,7 +167,7 @@ def main() -> None:
     p = argparse.ArgumentParser()
     p.add_argument("--i5b", type=Path, default=I5B, help="carpeta con riesgo_fp32.csv y energia_*.csv")
     p.add_argument("--presupuesto", type=float, default=None, help="B de vida en J (default: mediana de E_train × 10)")
-    p.add_argument("--n-mu", type=float, nargs="+", default=[1e5, 1e6], help="N_inf para μ y cruces de JIC")
+    p.add_argument("--n-mu", type=float, nargs="+", default=[1e5, 1e6], help="N_inf para μ y cruces de JSP")
     p.add_argument("--dinamica", action="store_true", help="envolventes y cruces con energía dinámica")
     args = p.parse_args()
 

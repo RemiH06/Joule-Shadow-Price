@@ -2,7 +2,7 @@
 import statistics
 
 import torch
-from jic import measure_repeated, torch_gpu_warmup
+from jsp import measure_repeated, torch_gpu_warmup
 
 a = torch.randn(2048, 2048, device="cuda")
 

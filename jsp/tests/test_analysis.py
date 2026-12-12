@@ -6,7 +6,7 @@ from dataclasses import replace
 import numpy as np
 import pytest
 
-from jic import (
+from jsp import (
     Candidate,
     LifecycleCandidate,
     budget_route,
@@ -49,11 +49,11 @@ def test_cost_crossing_is_delta_train_over_delta_inf():
     assert math.isclose(a.at(n).cost_joules, b.at(n).cost_joules)
 
 
-def test_jic_crossing_ties_jic():
+def test_jsp_crossing_ties_jsp():
     a, b, mu = LIFE[0], LIFE[1], 0.002
     n = n_inf_crossing(a, b, mu)
-    jic = {r.name: r.jic for r in compare([a.at(n), b.at(n)], mu)}
-    assert math.isclose(jic["logistica"], jic["mlp_chico"])
+    jsp = {r.name: r.jsp for r in compare([a.at(n), b.at(n)], mu)}
+    assert math.isclose(jsp["logistica"], jsp["mlp_chico"])
 
 
 def test_no_crossing_when_one_is_cheaper_everywhere():
@@ -113,7 +113,7 @@ def test_mu_ranges_cover_the_hull_and_chain():
         assert left.mu_low < left.mu_high
 
 
-def test_mu_ranges_are_where_jic_picks_the_vertex():
+def test_mu_ranges_are_where_jsp_picks_the_vertex():
     for r in mu_ranges(HULL):
         hi = r.mu_high if math.isfinite(r.mu_high) else 2 * r.mu_low + 1
         for mu in np.linspace(r.mu_low, hi, 7)[1:-1]:
@@ -167,5 +167,5 @@ def test_extremes():
     assert e.min_risk.name == "d"
     assert e.min_cost.name == "a"
     assert e.max_risk.name == "a"
-    assert e.jic.name == compare(HULL, 0.05)[0].name
-    assert e.jic in lower_convex_hull(HULL)
+    assert e.jsp.name == compare(HULL, 0.05)[0].name
+    assert e.jsp in lower_convex_hull(HULL)

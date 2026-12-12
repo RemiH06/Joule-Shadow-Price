@@ -1,5 +1,5 @@
 """
-I5b: ¿la elección de JIC cambia con el dispositivo? Mismo LLM en GPU y en CPU.
+I5b: ¿la elección de JSP cambia con el dispositivo? Mismo LLM en GPU y en CPU.
 
 Suma el paquete del CPU (`i5b_cpu.py`, muestreador en Windows) a la energía de
 GPU de I5, y agrega candidatos que corren en el CPU (fp32 y bf16). Los pesos
@@ -26,8 +26,8 @@ import torch
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import i5_llm as i5  # noqa: E402  (también fija USE_HUB_KERNELS y el corte de EO)
 from i5b_cpu import cpu_joules  # noqa: E402
-from jic import measure_gpu_energy, torch_gpu_warmup  # noqa: E402
-from jic.energy import _synchronize  # noqa: E402
+from jsp import measure_gpu_energy, torch_gpu_warmup  # noqa: E402
+from jsp.energy import _synchronize  # noqa: E402
 
 SALIDA = Path("pixilate/resultados/i5b")
 DTYPE = {"fp32": torch.float32, "bf16": torch.bfloat16}

@@ -9,7 +9,7 @@ Resumen de la fase (a) de I6 en Aerilate, con lo que `i6_llm.py` dejó en `resul
 3. E_train: FLOPs solos contra FLOPs + pasos·capas (lanzamiento de kernels), NNLS sobre
    error relativo, con error dejando una fuera.
 4. r̂ de validación contra r̂ precuencial (longitud de código de I3): diferencia y rangos.
-5. JIC sobre las 15: envolvente en Joules contra envolvente en FLOPs, intervalos de μ y
+5. JSP sobre las 15: envolvente en Joules contra envolvente en FLOPs, intervalos de μ y
    precio sombra con varios presupuestos.
 6. Elección predicha (ley + modelo de energía, sin entrenar) contra la medida, por presupuesto.
 
@@ -30,7 +30,7 @@ from scipy.stats import spearmanr
 
 RAIZ = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(RAIZ))
-from jic import Candidate, lower_convex_hull, mu_ranges, shadow_price  # noqa: E402
+from jsp import Candidate, lower_convex_hull, mu_ranges, shadow_price  # noqa: E402
 
 I6 = RAIZ / "pixilate" / "resultados" / "i6"
 LOTE_TOKENS = 128 * 256
@@ -136,13 +136,13 @@ def energia_predicha(k: np.ndarray, flops, pasos_capas):
     return k[0] * flops + (k[1] * pasos_capas if len(k) > 1 else 0.0)
 
 
-# --- 5. JIC ---------------------------------------------------------------------------
+# --- 5. JSP ---------------------------------------------------------------------------
 
 def candidatos(c: pd.DataFrame, columna: str) -> list[Candidate]:
     return [Candidate(n, r, e) for n, r, e in zip(c["corrida"], c["r_val"], c[columna])]
 
 
-def seccion_jic(c: pd.DataFrame, costo: str, presupuestos: list[float]) -> None:
+def seccion_jsp(c: pd.DataFrame, costo: str, presupuestos: list[float]) -> None:
     cj = candidatos(c, costo)
     cf = candidatos(c, "flops")
     hj = [h.name for h in lower_convex_hull(cj)]
@@ -170,7 +170,7 @@ def seccion_jic(c: pd.DataFrame, costo: str, presupuestos: list[float]) -> None:
 # --- 6. predicho contra medido -------------------------------------------------------
 
 def seccion_sin_entrenar(c: pd.DataFrame, costo: str, presupuestos: list[float]) -> None:
-    """Cada corrida predicha con la ley y el modelo de energía ajustados sin ella: ¿JIC elige igual?"""
+    """Cada corrida predicha con la ley y el modelo de energía ajustados sin ella: ¿JSP elige igual?"""
     N, D, r = c["N"].to_numpy(), c["D"].to_numpy(), c["r_val"].to_numpy()
     X = columnas_energia(c, "flops+pasos")
     y = c[costo].to_numpy(float)
@@ -223,7 +223,7 @@ def seccion_prediccion(c: pd.DataFrame, t: np.ndarray, k: np.ndarray, costo: str
     print("predicho: el tamaño de menor r̂ predicho entrenado con todo B; medido: el mejor de las 15 que cabe.")
 
 
-# --- 7. fase (b): e_inf, GQA y JIC con N_inf ---------------------------------------------
+# --- 7. fase (b): e_inf, GQA y JSP con N_inf ---------------------------------------------
 
 I2_COEF = (6.0e-12, 517e-12, 1.7e-3)   # bf16 J/FLOP, J/B, J/op de I2 (54 configuraciones, solo GPU)
 
@@ -253,7 +253,7 @@ def inferencia(carpeta: Path, cual: int = 0) -> pd.DataFrame | None:
     return pd.concat([t, pd.DataFrame(dec)], ignore_index=True)
 
 
-def seccion_inferencia(t: pd.DataFrame, c: pd.DataFrame, regimen_jic: list[str]) -> None:
+def seccion_inferencia(t: pd.DataFrame, c: pd.DataFrame, regimen_jsp: list[str]) -> None:
     pt = t.copy()
     for k in ("flops", "bytes", "ops", "gpu", "total", "din"):
         pt[k] = pt[k] / pt["tokens"]
@@ -297,8 +297,8 @@ def seccion_inferencia(t: pd.DataFrame, c: pd.DataFrame, regimen_jic: list[str])
         print(f"  {'+'.join(cols):17s} MAPE {np.mean(np.abs(X @ k / y - 1)) * 100:5.1f} % "
               f"(fuera {np.mean(np.abs(pred / y - 1)) * 100:5.1f} %)  {txt}")
 
-    print("\nJIC con C = E_train + N_inf·e_inf (energía total; e_inf de la arquitectura medida):")
-    for reg in regimen_jic:
+    print("\nJSP con C = E_train + N_inf·e_inf (energía total; e_inf de la arquitectura medida):")
+    for reg in regimen_jsp:
         e_inf = pt[pt.regimen == reg].set_index(["capas", "d", "kv"])["total"]
         cs = c[c.set_index(["capas", "d", "kv"]).index.isin(e_inf.index)]
         ei = e_inf.loc[list(zip(cs.capas, cs.d, cs.kv))].to_numpy()
@@ -312,11 +312,11 @@ def main() -> None:
     p = argparse.ArgumentParser()
     p.add_argument("--i6", type=Path, default=I6)
     p.add_argument("--costo", choices=["total", "gpu", "dinamica"], default="total",
-                   help="E_train para JIC: GPU + paquete del CPU, solo GPU o dinámica de GPU")
+                   help="E_train para JSP: GPU + paquete del CPU, solo GPU o dinámica de GPU")
     p.add_argument("--presupuestos", type=float, nargs="*", default=[2e4, 5e4, 1e5, 2e5, 4e5, 7e5])
     p.add_argument("--solo-b", action="store_true", help="solo la sección 7 (fase b)")
     p.add_argument("--con-d", action="store_true", help="suma las corridas de la fase (d); sin esto, fases (a) y (b)")
-    p.add_argument("--regimen-jic", nargs="*", default=["gen32x1", "gen32x64", "gen960x64"])
+    p.add_argument("--regimen-jsp", nargs="*", default=["gen32x1", "gen32x64", "gen960x64"])
     a = p.parse_args()
     costo = {"total": "e_total", "gpu": "e_gpu", "dinamica": "e_dinamica"}[a.costo]
     todas = corridas(a.i6)
@@ -326,8 +326,8 @@ def main() -> None:
 
     t = inferencia(a.i6)
     if t is not None:
-        print("== 7. Fase (b): e_inf, GQA y JIC con N_inf ==")
-        seccion_inferencia(t, todas, a.regimen_jic)
+        print("== 7. Fase (b): e_inf, GQA y JSP con N_inf ==")
+        seccion_inferencia(t, todas, a.regimen_jsp)
         print()
     if a.solo_b:
         return
@@ -361,8 +361,8 @@ def main() -> None:
     print(f"envolvente con val:  {[h.name for h in lower_convex_hull(cv)]}")
     print(f"envolvente con preq: {[h.name for h in lower_convex_hull(cp)]}")
 
-    print(f"\n== 5. JIC sobre las {len(c)} corridas (N_inf = 0) ==")
-    seccion_jic(c, costo, a.presupuestos)
+    print(f"\n== 5. JSP sobre las {len(c)} corridas (N_inf = 0) ==")
+    seccion_jsp(c, costo, a.presupuestos)
 
     print("\n== 6a. Elección sin entrenar: cada corrida predicha dejándola fuera ==")
     seccion_sin_entrenar(c, costo, a.presupuestos)

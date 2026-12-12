@@ -1,12 +1,12 @@
 # I3. El marco: de FIC a la forma general, MDL con recursos y análisis sobre la envolvente
 
-Iteración 3 de la investigación sobre JIC (2026-12-08). Es teoría y librería, sin GPU. El
-código está en `jic/analysis.py` y `jic/tests/test_analysis.py`. Los números de la
+Iteración 3 de la investigación sobre JSP (2026-12-08). Es teoría y librería, sin GPU. El
+código está en `jsp/analysis.py` y `jsp/tests/test_analysis.py`. Los números de la
 sección 3 salen de los resultados del proyecto de Estimación Óptima (EO).
 
 Tiene tres partes:
 
-1. Cómo se llegó a la fórmula: FIC, JIC v1, JIC v2 y la forma general con K recursos.
+1. Cómo se llegó a la fórmula: FIC, JSP v1, JSP v2 y la forma general con K recursos.
 2. De dónde sale la fórmula: MDL predictivo con un presupuesto de recursos.
 3. Qué se puede decir sobre la envolvente: dualidad, rangos de μ, ruta de N_inf y cruces.
 
@@ -14,6 +14,10 @@ Notación: hay m candidatos ya medidos. El candidato i tiene riesgo $\hat r_i$ (
 media de validación, en nats por ejemplo), energía de entrenamiento $E_i$ (J), energía
 por predicción $e_i$ (J) y costo de ciclo de vida $C_i = E_i + N_{\inf}\,e_i$. El
 presupuesto es $B$ (J).
+
+JSP (Joule Shadow Price) nombra al criterio completo; el precio sombra en sí es μ. Hasta el
+2026-12-12 el criterio se llamó JIC (Joule Information Criterion), también en la v1. El motivo
+del cambio está en la sección 6 de `docs/literatura.md`.
 
 ---
 
@@ -53,11 +57,11 @@ cuentan en unidades o en millones no sirve para seleccionar.
 **βk domina.** Una red con $10^6$ parámetros suma $5\times10^5$ al criterio, contra una
 deviance de miles. FIC terminaba ordenando por tamaño de modelo.
 
-### 1.2 JIC v1: precios con significado
+### 1.2 JSP v1: precios con significado
 
 Se quitaron los pesos libres:
 
-$$\mathrm{JIC}_1 = D + \log F + \mu E + 2k.$$
+$$\mathrm{JSP}_1 = D + \log F + \mu E + 2k.$$
 
 - **$\log F$ sin coeficiente**, como en la complejidad $Kt$ de Levin. Reescalar $F$ suma
   $\log c$ a todos los modelos y el orden no cambia.
@@ -77,13 +81,13 @@ Quedaban tres fallas:
 - **μ dependía de n.** Como $D$ sumaba sobre los $n$ ejemplos de validación, μ cambiaba con
   el tamaño de validación.
 
-### 1.3 JIC v2: todo sale del problema
+### 1.3 JSP v2: todo sale del problema
 
 Se planteó la selección como optimización con presupuesto y se tomó su Lagrangiano:
 
 $$\min_i \hat r_i \ \text{ s.a. } C_i \le B
 \quad\Longrightarrow\quad
-\mathrm{JIC}(i) = \hat r_i + \mu\,C_i,\qquad C_i = E_i + N_{\inf}\,e_i.$$
+\mathrm{JSP}(i) = \hat r_i + \mu\,C_i,\qquad C_i = E_i + N_{\inf}\,e_i.$$
 
 - **$\hat r$ es deviance por ejemplo** en validación: sin $2k$ y sin depender de $n$. Si solo
   hay deviance de entrenamiento, $\mathrm{AIC}/n = (D_{\text{train}} + 2\,df)/n$ hace de
@@ -98,7 +102,7 @@ $$\min_i \hat r_i \ \text{ s.a. } C_i \le B
 
 Con K recursos acotados, cada uno con su presupuesto, el mismo Lagrangiano da
 
-$$\mathrm{JIC}(i) = \hat r_i + \sum_{k=1}^K \mu_k\,C_{ki},\qquad
+$$\mathrm{JSP}(i) = \hat r_i + \sum_{k=1}^K \mu_k\,C_{ki},\qquad
 \mu = \text{duales de } \min_{q\in\Delta}\ \sum_i q_i\hat r_i\ \text{ s.a. }\ \sum_i q_i C_{ki} \le B_k.$$
 
 Cada recurso conserva sus unidades y su $\mu_k$ (nats por ejemplo por unidad del
@@ -173,14 +177,14 @@ Decodificar el código precuencial tiene un costo físico:
 - decodificar cada etiqueta exige evaluar $p_m(\cdot\mid x)$: $e_{\inf}$ por predicción.
 
 Decodificar $N_{\inf}$ etiquetas cuesta entonces $C = E_{\text{train}} + N_{\inf}\,e_{\inf}$,
-el costo de ciclo de vida de JIC. El MDL con recursos es el problema de elegir el código
+el costo de ciclo de vida de JSP. El MDL con recursos es el problema de elegir el código
 más corto cuyo decodificador cabe en el presupuesto:
 
 $$\min_m\ \hat\ell(m)\quad\text{s.a.}\quad C_k(m) \le B_k,\ k = 1,\dots,K.$$
 
 Su Lagrangiano es $\hat\ell(m) + \sum_k \lambda_k\,(C_k(m) - B_k)$. Para presupuestos fijos,
 minimizarlo en $m$ es minimizar $\hat\ell + \sum_k\lambda_k C_k$; al multiplicar por 2 queda
-JIC con $\mu_k = 2\lambda_k$.
+JSP con $\mu_k = 2\lambda_k$.
 
 Dos precisiones:
 
@@ -204,12 +208,12 @@ $|p| + \log t(p)$. El speed prior de Schmidhuber (2002) tiene la misma forma: el
 el tiempo de *encontrar* el programa por búsqueda, pagado una vez y convertido a la moneda
 de la longitud de código por el exponente.
 
-JIC responde a otra pregunta: el modelo ya se encontró (la búsqueda la hace Optuna y no
+JSP responde a otra pregunta: el modelo ya se encontró (la búsqueda la hace Optuna y no
 entra a la comparación), se va a correr $N_{\inf}$ veces y hay un presupuesto. El
 multiplicador de una restricción lineal en el costo entra lineal en el Lagrangiano. Las dos
 formas son consistentes, cada una en su problema:
 
-| | Kt / speed prior | JIC |
+| | Kt / speed prior | JSP |
 |---|---|---|
 | Qué cuesta | Encontrar el programa | Entrenar una vez y correr $N_{\inf}$ veces |
 | Cómo entra | $\log t$, sin precio | $\mu\,C$, con μ del presupuesto |
@@ -223,7 +227,7 @@ FLOPs al modelo de energía es lo que la derivación pide.
 
 ### 2.5 Mezclas y la brecha de dualidad en términos de código
 
-El LP de JIC mezcla candidatos con pesos $q$. En términos de código, la mezcla factible es
+El LP de JSP mezcla candidatos con pesos $q$. En términos de código, la mezcla factible es
 **elegir el modelo al azar** con probabilidades $q$ antes de entrenar. La longitud esperada
 es $\sum_i q_i\hat\ell_i$ y el costo esperado $\sum_i q_i C_i$, ambos lineales, así que el LP
 describe exactamente esa estrategia.
@@ -279,7 +283,7 @@ aplicada a ese problema.
 ## 3. Análisis sobre la envolvente
 
 Resultados formales sobre un conjunto finito de candidatos, con $K = 1$. Las funciones de
-`jic/analysis.py` son su implementación, y los tests de `test_analysis.py` los verifican
+`jsp/analysis.py` son su implementación, y los tests de `test_analysis.py` los verifican
 contra el LP.
 
 ### 3.1 El dual del problema discreto es el del LP
@@ -298,7 +302,7 @@ $C_i \le B$, y entonces hay dualidad fuerte: el valor del LP es $\max_\mu g(\mu)
 desigualdad con $P$ es dualidad débil. ∎
 
 En consecuencia, el μ que entrega HiGHS para el LP es también el multiplicador de
-Lagrange óptimo del problema de elegir un solo modelo. Minimizar JIC con ese μ es
+Lagrange óptimo del problema de elegir un solo modelo. Minimizar JSP con ese μ es
 minimizar el Lagrangiano, y la brecha es $P - \mathrm{LP} \ge 0$.
 
 ### 3.2 Rango de μ de cada vértice
@@ -345,8 +349,8 @@ Las proposiciones 2 y 3 juntas dicen cuánto puede moverse el presupuesto:
 - Mientras $B$ esté entre $C_{h_j}$ y $C_{h_{j+1}}$, μ no cambia.
 - En cuanto $B$ cruza un vértice, μ salta a la pendiente siguiente.
 
-**Consecuencia: con B entre dos vértices, JIC empata.** Con $\mu = s_j$, los vecinos $h_j$
-y $h_{j+1}$ tienen el mismo JIC (proposición 2), y JIC por sí solo no elige entre ellos. El
+**Consecuencia: con B entre dos vértices, JSP empata.** Con $\mu = s_j$, los vecinos $h_j$
+y $h_{j+1}$ tienen el mismo JSP (proposición 2), y JSP por sí solo no elige entre ellos. El
 LP los mezcla. Si se quiere un solo modelo, la información que rompe el empate es el
 presupuesto:
 
@@ -415,7 +419,7 @@ Es `budget_route`, y es exacta: no barre $N_{\inf}$. Contra el barrido de EO
 
 $$N^* = \frac{E_b - E_a}{e_a - e_b},$$
 
-y tienen el mismo JIC, con μ fijo, en
+y tienen el mismo JSP, con μ fijo, en
 
 $$N^*_\mu = \frac{(E_b - E_a) + (\hat r_b - \hat r_a)/\mu}{e_a - e_b}.$$
 
@@ -436,7 +440,7 @@ misma $e_{\inf}$. Marca dónde la ejecución empieza a pesar más que el entrena
 $B \to cB$):
 
 - μ y los rangos de μ se dividen entre $c$;
-- los JIC, el orden, los pesos del LP, la ruta de $N_{\inf}$, los cruces y el
+- los JSP, el orden, los pesos del LP, la ruta de $N_{\inf}$, los cruces y el
   hipervolumen en $(\log C, \hat r)$ no cambian;
 - el hipervolumen con costo lineal se multiplica por $c$.
 
@@ -473,8 +477,8 @@ No está implementado. La librería solo calcula los μ de la forma general (`sh
   - MDL precuencial, que explica por qué $\hat r$ va sin término de parámetros y por qué el
     $\log$ de $Kt$ no aplica.
 - **La v1 tenía sentido como paso intermedio.** Quitar $\log F$ y $2k$ no fue un ajuste
-  empírico: los dos términos venían de problemas distintos al de JIC.
-- **JIC empata en los presupuestos intermedios.** Con B entre dos vértices, JIC no decide
+  empírico: los dos términos venían de problemas distintos al de JSP.
+- **JSP empata en los presupuestos intermedios.** Con B entre dos vértices, JSP no decide
   solo; lo que decide es el presupuesto. Conviene reportar siempre el rango de μ del modelo
   elegido y la brecha.
 - **Pendiente para I4:**

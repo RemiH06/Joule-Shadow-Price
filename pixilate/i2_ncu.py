@@ -9,7 +9,7 @@ de una pasada. También `lts__t_bytes.sum` (tráfico de L2), por si el costo
 sigue a la jerarquía completa y no solo a la DRAM.
 
 Uso (WSL de Pixilate):
-    python pixilate/i2_ncu.py analitico         # bytes con jic.count_torch_bytes, sin contadores
+    python pixilate/i2_ncu.py analitico         # bytes con jsp.count_torch_bytes, sin contadores
     python pixilate/i2_ncu.py correr            # todas las configuraciones de E3 y bert-mini
     python pixilate/i2_ncu.py e3 --seq 1024 --mode forward --backend flash --batch 4   # una pasada (lo llama ncu)
 
@@ -115,7 +115,7 @@ def analitico(_args) -> None:
     sys.path.insert(0, str(Path(__file__).parent))
     from e3_atencion import make_inputs, make_task
     from i2_bert import ATENCIONES, LOTES, PRECISIONES, cargar_modelo, tarea, textos_val, tokens
-    from jic import count_torch_bytes
+    from jsp import count_torch_bytes
 
     vacio = {"experimento": "", "batch": "", "seq": "", "mode": "", "backend": "",
              "precision": "", "atencion": "", "lote": ""}

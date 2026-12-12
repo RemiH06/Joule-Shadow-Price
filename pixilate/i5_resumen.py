@@ -6,7 +6,7 @@ Resumen de I5 en Aerilate, con lo que `i5_llm.py` dejó en `resultados/i5/`:
 1. E_train de cada LoRA.
 2. r̂ en nats por token (validación y prueba) de los 18 candidatos.
 3. e_inf por token: prefill, decodificación con lote 1 y 16; FLOPs por token.
-4. JIC: envolvente con varios N_inf, ruta con presupuesto fijo, empates con EE pareado
+4. JSP: envolvente con varios N_inf, ruta con presupuesto fijo, empates con EE pareado
    y la prueba de los elegidos.
 5. El modelo físico de I2 (ajustado con E3 y bert-mini) predice los LLMs fuera de muestra.
 """
@@ -24,11 +24,11 @@ import pandas as pd
 RAIZ = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(RAIZ))
 sys.path.insert(0, str(RAIZ / "pixilate"))
-from jic import (  # noqa: E402
+from jsp import (  # noqa: E402
     LifecycleCandidate,
     budget_route,
     cheapest_tied,
-    jic_ties,
+    jsp_ties,
     lower_convex_hull,
     shadow_price,
 )
@@ -129,7 +129,7 @@ def main() -> None:
 
     C = candidatos(tabla, E, A, args.regimen)
     por_nombre = {c.name: c for c in C}
-    seccion(f"4. JIC, e_inf por token generado en {args.regimen}")
+    seccion(f"4. JSP, e_inf por token generado en {args.regimen}")
     for n in (0, 1e4, 1e5, 1e6, 1e7, 1e8):
         hull = lower_convex_hull([c.at(n) for c in C])
         print(f"N_inf = {n:>8.0e} tokens: envolvente " + ", ".join(f"{h.name} ({h.cost_joules:.3g} J)" for h in hull))
@@ -145,18 +145,18 @@ def main() -> None:
         mezcla = ", ".join(f"{nm} {w:.2f}" for nm, w in zip(sp.names, sp.weights) if w > 1e-6)
         print(f"  N_inf {n:.0e}: μ = {sp.mu:.3g} nats/token/J, único {sp.best_single.name}, mezcla [{mezcla}], "
               f"brecha {sp.duality_gap:.4f}")
-        ties = jic_ties(dev[list(sp.names)].to_numpy(), [c.cost_joules for c in [c.at(n) for c in C]], sp.mu,
+        ties = jsp_ties(dev[list(sp.names)].to_numpy(), [c.cost_joules for c in [c.at(n) for c in C]], sp.mu,
                         list(sp.names))
         emp = [t for t in ties if t.tied]
         regla = cheapest_tied(ties)
-        print(f"    empatan con el ganador de JIC ({ties[0].name}): " + ", ".join(t.name for t in emp)
+        print(f"    empatan con el ganador de JSP ({ties[0].name}): " + ", ".join(t.name for t in emp)
               + f"; regla de un EE → {regla.name}")
         prueba = tabla.set_index("candidato")
         for nm in {ties[0].name, regla.name, sp.best_single.name}:
             print(f"    {nm:20} r̂ val {prueba.loc[nm, 'val']:.4f}  prueba {prueba.loc[nm, 'test']:.4f}")
 
     seccion("4b. Con μ = 0 (solo riesgo): empates")
-    ties = jic_ties(dev.to_numpy(), [por_nombre[c].e_train for c in dev.columns], 0.0, list(dev.columns))
+    ties = jsp_ties(dev.to_numpy(), [por_nombre[c].e_train for c in dev.columns], 0.0, list(dev.columns))
     for t in ties[:8]:
         print(f"  {t.name:20} r̂ {t.risk:.4f}  Δ {t.delta:.4f} ± {t.se:.4f}  {'empata' if t.tied else ''}")
 

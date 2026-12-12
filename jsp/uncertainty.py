@@ -1,12 +1,12 @@
 """
-Incertidumbre en la decisión de JIC: en r̂ (muestra de validación), en la energía
-medida y en N_inf. Funciones puras sobre los tipos de `joule_information_criterion`
+Incertidumbre en la decisión de JSP: en r̂ (muestra de validación), en la energía
+medida y en N_inf. Funciones puras sobre los tipos de `joule_shadow_price`
 y `analysis`; la fórmula no vive aquí.
 
 - r̂ es una media de deviances por ejemplo, así que su error se estima de esas
   deviances. Dos modelos evaluados en los mismos ejemplos se comparan con la
   diferencia pareada, que suele tener mucho menos error que cada r̂ por separado.
-- `jic_ties`: empates dentro de z errores estándar con μ dado; `cheapest_tied` es la
+- `jsp_ties`: empates dentro de z errores estándar con μ dado; `cheapest_tied` es la
   regla de un error estándar (Breiman et al. 1984) con energía en vez de complejidad.
 - `bootstrap_selection`: remuestrea ejemplos (pareado) y energía, y repite todo el
   LP: frecuencia con que cada modelo gana o queda en la envolvente, y la
@@ -27,7 +27,7 @@ from typing import Sequence
 import numpy as np
 
 from .analysis import LifecycleCandidate
-from .joule_information_criterion import Candidate, ShadowPrice, lower_convex_hull, shadow_price
+from .joule_shadow_price import Candidate, ShadowPrice, lower_convex_hull, shadow_price
 
 
 def _check_deviances(deviances: np.ndarray, names: Sequence[str], costs: np.ndarray) -> np.ndarray:
@@ -48,7 +48,7 @@ def _check_deviances(deviances: np.ndarray, names: Sequence[str], costs: np.ndar
 @dataclass(frozen=True)
 class Tie:
     """
-    delta: JIC(modelo) − JIC(ganador), nats por ejemplo (≥ 0).
+    delta: JSP(modelo) − JSP(ganador), nats por ejemplo (≥ 0).
     se: error estándar de delta: diferencia pareada de deviances y, si se da,
         error de la energía de ambos modelos multiplicado por μ.
     tied: delta ≤ z·se. El ganador empata consigo mismo.
@@ -57,13 +57,13 @@ class Tie:
     name: str
     risk: float
     cost_joules: float
-    jic: float
+    jsp: float
     delta: float
     se: float
     tied: bool
 
 
-def jic_ties(
+def jsp_ties(
     deviances: np.ndarray,
     costs: Sequence[float],
     mu: float,
@@ -73,7 +73,7 @@ def jic_ties(
     z: float = 1.0,
 ) -> tuple[Tie, ...]:
     """
-    Cada modelo contra el ganador de JIC con el μ dado, ordenados por JIC.
+    Cada modelo contra el ganador de JSP con el μ dado, ordenados por JSP.
     `deviances` es (ejemplos, modelos): la deviance de cada ejemplo de validación,
     los mismos ejemplos para todos. `cost_se` es el error estándar de cada costo
     (de repetir la medición); sin él la energía se toma como exacta.
@@ -87,23 +87,23 @@ def jic_ties(
     c_se = np.zeros_like(c) if cost_se is None else np.asarray(cost_se, dtype=float)
     n = dev.shape[0]
     risk = dev.mean(axis=0)
-    jic = risk + mu * c
-    w = int(np.argmin(jic))
+    jsp = risk + mu * c
+    w = int(np.argmin(jsp))
     diff = dev - dev[:, [w]]
     se = np.sqrt(diff.var(axis=0, ddof=1) / n + mu**2 * (c_se**2 + c_se[w] ** 2))
     se[w] = 0.0
-    delta = jic - jic[w]
+    delta = jsp - jsp[w]
     ties = (
-        Tie(names[i], float(risk[i]), float(c[i]), float(jic[i]), float(delta[i]), float(se[i]),
+        Tie(names[i], float(risk[i]), float(c[i]), float(jsp[i]), float(delta[i]), float(se[i]),
             bool(delta[i] <= z * se[i]))
         for i in range(len(names))
     )
-    return tuple(sorted(ties, key=lambda t: t.jic))
+    return tuple(sorted(ties, key=lambda t: t.jsp))
 
 
 def cheapest_tied(ties: Sequence[Tie]) -> Tie:
     """Regla de un error estándar: entre los que empatan con el ganador, el más barato."""
-    return min((t for t in ties if t.tied), key=lambda t: (t.cost_joules, t.jic))
+    return min((t for t in ties if t.tied), key=lambda t: (t.cost_joules, t.jsp))
 
 
 # ---------------------------------------------------------------------------

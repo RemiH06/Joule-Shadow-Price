@@ -1,6 +1,6 @@
 # I6. Elegir la arquitectura de un LLM en Joules, sin entrenar cada candidata
 
-Iteración 6 de la investigación sobre JIC (2026-12-09 a 2026-12-12). Scripts
+Iteración 6 de la investigación sobre JSP (2026-12-09 a 2026-12-12). Scripts
 `pixilate/i6_llm.py` (entrenamiento), `pixilate/i6_inferencia.py` (e_inf),
 `pixilate/i6_resumen.py` (fases a y b) y `pixilate/i6_eleccion.py` (fases c y d); datos en
 `pixilate/resultados/i6/` (`resumen*.txt`, `resumen_b.txt`, `eleccion.txt`).
@@ -10,7 +10,7 @@ Iteración 6 de la investigación sobre JIC (2026-12-09 a 2026-12-12). Scripts
 1. **¿Se puede predecir el costo y el riesgo de un LLM antes de entrenarlo?** En las
    iteraciones anteriores cada candidato se entrenó y se midió. Con LLMs eso es
    justo lo que no se puede pagar.
-2. **¿JIC elige con las predicciones lo mismo que con las mediciones?**
+2. **¿JSP elige con las predicciones lo mismo que con las mediciones?**
 3. **¿Contar FLOPs basta para elegir arquitectura?** Hipótesis: compartir cabezas de K/V
    (GQA) casi no mueve los FLOPs, pero sí la energía de decodificar.
 
@@ -127,7 +127,7 @@ e_inf de su arquitectura:
 | E_train | 3.7 % |
 | e_inf | 5 a 8 % según el régimen |
 
-**JIC elige lo mismo con lo predicho que con lo medido en 31 de 45 casos** (3 regímenes ×
+**JSP elige lo mismo con lo predicho que con lo medido en 31 de 45 casos** (3 regímenes ×
 3 valores de N_inf × 5 presupuestos). De los 14 fallos:
 
 - En 7, lo elegido cabe en B pero es peor, por 0.03 a 0.23 nats. En 4 es L4-d128-D200M, el modelo
@@ -209,7 +209,7 @@ remuestras en que cada corrida de 200M es vértice, con el ruido de 5.8 % en e_i
 - **L4-d256-D200M y L12-d768-D200M son vértices en casi todas las remuestras desde 1e7, en los tres
   regímenes.**
 
-## Qué cambia para JIC
+## Qué cambia para JSP
 
 - **Nada en la fórmula.** r̂ y C pueden ser predichos en vez de medidos, y el LP es el mismo.
 - **El presupuesto necesita margen.** Con un error de energía de 4 a 7 %, elegir justo en B a
@@ -232,7 +232,7 @@ remuestras en que cada corrida de 200M es vértice, con el ruido de 5.8 % en e_i
 - **Las mediciones con 960 tokens usan posiciones que el modelo no vio al entrenar.** Valen para la
   energía, no para la calidad del texto.
 - **E_train no incluye** preparar los datos, la validación ni las corridas usadas para ajustar los
-  modelos. El costo de buscar con JIC no se descuenta de B.
+  modelos. El costo de buscar con JSP no se descuenta de B.
 - **El término por operación depende de la implementación.** `generate` de transformers lanza unas
   2,300 operaciones por capa para 64 tokens; un servidor con kernels compilados tendría otro.
 - **El CPU de L12-d768** perdió un tramo de lectura (8,788 de 9,388 s) y se escaló por tiempo.

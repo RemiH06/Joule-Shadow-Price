@@ -1,5 +1,5 @@
 """
-I2: el mismo bert-mini corrido de varias formas, cada forma un candidato de JIC.
+I2: el mismo bert-mini corrido de varias formas, cada forma un candidato de JSP.
 
 Los pesos son los mismos en todas las configuraciones; cambian la precisión
 (fp32, bf16, fp16), la atención (eager, sdpa), el lote y el tope de potencia
@@ -32,7 +32,7 @@ from pathlib import Path
 import numpy as np
 import torch
 
-from jic import binary_risk, count_torch_flops, idle_power, measure_gpu_energy, measure_repeated, torch_gpu_warmup
+from jsp import binary_risk, count_torch_flops, idle_power, measure_gpu_energy, measure_repeated, torch_gpu_warmup
 
 EO = Path("/mnt/c/Users/Pixilate2/Desktop/Personal/EO-Proyecto")
 sys.path.insert(0, str(EO))

@@ -24,13 +24,13 @@ import pandas as pd
 
 RAIZ = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(RAIZ))
-from jic import (  # noqa: E402
+from jsp import (  # noqa: E402
     Candidate,
     LifecycleCandidate,
     bootstrap_selection,
     cheapest_tied,
     hypervolume,
-    jic_ties,
+    jsp_ties,
     n_inf_decisions,
     perfect_information,
     shadow_price,
@@ -80,7 +80,7 @@ def empates(dataset: str, dev: np.ndarray, df: pd.DataFrame, cv: pd.Series) -> N
     print(f"\n== {dataset}, B = {B} J: μ = {sp.mu:.4g}, modelo único {sp.best_single.name}, "
           f"CV de energía mediano {cv.median():.3f}")
     for mu, etiqueta in ((0.0, "μ = 0 (solo r̂)"), (sp.mu, "μ del LP")):
-        t = jic_ties(dev, costos, mu, nombres, cost_se=costos * cv_trial)
+        t = jsp_ties(dev, costos, mu, nombres, cost_se=costos * cv_trial)
         tabla = pd.DataFrame([x.__dict__ for x in t if x.tied or x.delta < 4 * x.se])
         print(f"-- {etiqueta}: empatan {sum(x.tied for x in t)}; regla de 1 EE: {cheapest_tied(t).name}")
         print(tabla[["name", "risk", "cost_joules", "delta", "se", "tied"]].head(12).to_string(index=False))

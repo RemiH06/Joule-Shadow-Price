@@ -5,11 +5,11 @@ import math
 import numpy as np
 import pytest
 
-from jic import (
+from jsp import (
     LifecycleCandidate,
     bootstrap_selection,
     cheapest_tied,
-    jic_ties,
+    jsp_ties,
     n_inf_decisions,
     perfect_information,
     shadow_price,
@@ -29,37 +29,37 @@ COSTS = (100.0, 10.0, 1.0)
 # --- empates ----------------------------------------------------------------
 
 def test_tie_within_paired_se_and_one_se_rule_picks_cheapest():
-    ties = {t.name: t for t in jic_ties(DEV, COSTS, mu=0.0, names=NAMES)}
+    ties = {t.name: t for t in jsp_ties(DEV, COSTS, mu=0.0, names=NAMES)}
     assert ties["caro"].delta == 0 and ties["caro"].tied
     assert ties["barato"].tied
     assert not ties["malo"].tied
-    assert cheapest_tied(jic_ties(DEV, COSTS, 0.0, NAMES)).name == "barato"
+    assert cheapest_tied(jsp_ties(DEV, COSTS, 0.0, NAMES)).name == "barato"
 
 
 def test_paired_se_is_smaller_than_unpaired():
-    t = {t.name: t for t in jic_ties(DEV, COSTS, 0.0, NAMES)}["barato"]
+    t = {t.name: t for t in jsp_ties(DEV, COSTS, 0.0, NAMES)}["barato"]
     unpaired = math.sqrt((DEV[:, 0].var(ddof=1) + DEV[:, 1].var(ddof=1)) / N)
     assert t.se < unpaired / 5
 
 
 def test_clear_difference_is_not_a_tie():
     dev = np.column_stack([BASE, BASE + 0.05])
-    ties = {t.name: t for t in jic_ties(dev, (1.0, 1.0), 0.0, ("a", "b"))}
+    ties = {t.name: t for t in jsp_ties(dev, (1.0, 1.0), 0.0, ("a", "b"))}
     assert not ties["b"].tied
 
 
 def test_cost_se_widens_the_tie():
     dev = np.column_stack([BASE, BASE])
     mu = 1e-3
-    sin = {t.name: t for t in jic_ties(dev, (10.0, 12.0), mu, ("a", "b"))}["b"]
-    con = {t.name: t for t in jic_ties(dev, (10.0, 12.0), mu, ("a", "b"), cost_se=(2.0, 2.0))}["b"]
+    sin = {t.name: t for t in jsp_ties(dev, (10.0, 12.0), mu, ("a", "b"))}["b"]
+    con = {t.name: t for t in jsp_ties(dev, (10.0, 12.0), mu, ("a", "b"), cost_se=(2.0, 2.0))}["b"]
     assert not sin.tied and con.tied
     assert math.isclose(con.se, mu * math.sqrt(8))
 
 
 def test_ties_scale_invariant():
-    j = jic_ties(DEV, COSTS, 1e-3, NAMES, cost_se=(5.0, 1.0, 0.1))
-    mj = jic_ties(DEV, [c * 1000 for c in COSTS], 1e-6, NAMES, cost_se=(5000.0, 1000.0, 100.0))
+    j = jsp_ties(DEV, COSTS, 1e-3, NAMES, cost_se=(5.0, 1.0, 0.1))
+    mj = jsp_ties(DEV, [c * 1000 for c in COSTS], 1e-6, NAMES, cost_se=(5000.0, 1000.0, 100.0))
     for a, b in zip(j, mj):
         assert a.name == b.name and a.tied == b.tied
         assert math.isclose(a.delta, b.delta) and math.isclose(a.se, b.se)
@@ -67,7 +67,7 @@ def test_ties_scale_invariant():
 
 def test_shape_mismatch_raises():
     with pytest.raises(ValueError):
-        jic_ties(DEV, COSTS[:2], 0.0, NAMES)
+        jsp_ties(DEV, COSTS[:2], 0.0, NAMES)
 
 
 # --- bootstrap ----------------------------------------------------------------
@@ -83,7 +83,7 @@ def test_bootstrap_splits_a_tie_and_keeps_a_clear_winner():
 
 
 def test_bootstrap_without_noise_matches_point_lp():
-    from jic import Candidate
+    from jsp import Candidate
 
     dev = np.column_stack([BASE, BASE + 0.2])
     boot = bootstrap_selection(dev, (100.0, 1.0), 50.0, ("caro", "malo"), n_boot=50)

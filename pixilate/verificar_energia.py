@@ -1,8 +1,8 @@
-"""Verifica el medidor de JIC en la GPU real: reposo, carga con matmuls y FLOPs."""
+"""Verifica el medidor de JSP en la GPU real: reposo, carga con matmuls y FLOPs."""
 import time
 import pynvml
 import torch
-from jic import count_torch_flops, dynamic_joules, idle_power, measure_gpu_energy
+from jsp import count_torch_flops, dynamic_joules, idle_power, measure_gpu_energy
 
 pynvml.nvmlInit()
 h = pynvml.nvmlDeviceGetHandleByIndex(0)

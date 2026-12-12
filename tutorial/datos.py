@@ -13,7 +13,7 @@ from pathlib import Path
 
 import pandas as pd
 
-from jic import LifecycleCandidate
+from jsp import LifecycleCandidate
 
 AQUI = Path(__file__).resolve().parent
 EO = AQUI / "eo"

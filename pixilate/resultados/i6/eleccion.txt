@@ -13,7 +13,7 @@
   e_inf gen32x64  : MAPE 5.6 % (arquitectura fuera)
   e_inf gen960x64 : MAPE 7.8 % (arquitectura fuera)
 
-  Elección de JIC con lo predicho contra lo medido (B en los cuantiles 10, 30, 50, 70 y 90 % del C medido):
+  Elección de JSP con lo predicho contra lo medido (B en los cuantiles 10, 30, 50, 70 y 90 % del C medido):
   coinciden 31 de 45
   regimen N_inf     B_kJ              medido            predicho  arrepentimiento  C_real/B
   gen32x1 0e+00    172.7 L8-d384-h6-kv2-D75M    L4-d128-h2-D200M           0.1799     0.705

@@ -5,7 +5,7 @@ from dataclasses import replace
 
 import pytest
 
-from jic import (
+from jsp import (
     Candidate,
     ResourceCandidate,
     compare_resources,
@@ -70,7 +70,7 @@ def test_best_single_must_fit_every_budget():
 
 def test_evaluate_and_validation():
     r = evaluate_resources(MODELS[0], (0.001, 0.01))
-    assert r.jic == pytest.approx(0.62 + 0.04 + 0.02)
+    assert r.jsp == pytest.approx(0.62 + 0.04 + 0.02)
     with pytest.raises(ValueError):
         evaluate_resources(MODELS[0], (0.001,))
     with pytest.raises(ValueError):

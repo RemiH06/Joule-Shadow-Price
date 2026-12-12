@@ -1,5 +1,5 @@
 """
-I6 (c): elegir la arquitectura de un LLM por JIC sin entrenarla, en Aerilate, con lo medido en (a) y (b):
+I6 (c): elegir la arquitectura de un LLM por JSP sin entrenarla, en Aerilate, con lo medido en (a) y (b):
 
     python pixilate/i6_eleccion.py [--regimenes gen32x1 gen32x64 gen960x64] [--n-inf 0 1e6 1e8]
 
@@ -11,7 +11,7 @@ Tres predicciones, cada una de una medición distinta:
 
 1. Formas cerradas de los conteos: error dejando una arquitectura fuera.
 2. Cadena completa fuera de muestra sobre las 19 corridas medidas: cada una predicha sin ella
-   (ley, E_train y conteos + e_inf), y la elección de JIC predicha contra la medida por régimen,
+   (ley, E_train y conteos + e_inf), y la elección de JSP predicha contra la medida por régimen,
    N_inf y presupuesto.
 3. Rejilla de arquitecturas no entrenadas: la elegida y la rival por régimen, N_inf y B, marcando
    lo que extrapola (N, D o capas fuera de lo medido). De aquí sale qué entrenar en la fase (d).
@@ -31,7 +31,7 @@ import pandas as pd
 
 import i6_llm as i6
 from i6_resumen import FASE_D, I6, LOTE_TOKENS, ajustar_energia, ajustar_ley, corridas, inferencia, ley
-from jic import Candidate, lower_convex_hull, shadow_price
+from jsp import Candidate, lower_convex_hull, shadow_price
 
 pd.set_option("display.width", 200)
 REGIMENES = ["prefill", "gen32x1", "gen32x16", "gen32x64", "gen960x16", "gen960x64"]
@@ -138,7 +138,7 @@ def seccion_cadena(runs: pd.DataFrame, inf: pd.DataFrame, regimenes: list[str], 
     for reg in regimenes:
         real = np.array([e_inf[(a.capas, a.d, a.kv, reg)] for a in r.itertuples()])
         print(f"  e_inf {reg:10s}: MAPE {np.mean(np.abs(p[f'ei_pred_{reg}'] / real - 1)) * 100:.1f} % (arquitectura fuera)")
-    print("\n  Elección de JIC con lo predicho contra lo medido (B en los cuantiles 10, 30, 50, 70 y 90 % del C medido):")
+    print("\n  Elección de JSP con lo predicho contra lo medido (B en los cuantiles 10, 30, 50, 70 y 90 % del C medido):")
     coincide, total, filas = 0, 0, []
     for reg in regimenes:
         real = np.array([e_inf[(a.capas, a.d, a.kv, reg)] for a in r.itertuples()])

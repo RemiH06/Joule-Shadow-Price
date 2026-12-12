@@ -108,15 +108,15 @@ N_inf    1e+08  solo GPU (como I5): 0.5b-base-bf16@gpu (1.01e+08 J), 0.5b-lora10
      N_inf    1e+07: 0.5b-base-bf16@cpu (Δr̂ +4.2e-01 contra el mejor de GPU), 0.5b-lora1000-bf16@cpu (Δr̂ +3.4e-01 contra el mejor de GPU), 0.5b-lora8000-bf16@cpu (Δr̂ +3.0e-01 contra el mejor de GPU)
      N_inf    1e+08: 0.5b-base-bf16@cpu (Δr̂ +4.2e-01 contra el mejor de GPU), 0.5b-lora1000-bf16@cpu (Δr̂ +3.4e-01 contra el mejor de GPU), 0.5b-lora8000-bf16@cpu (Δr̂ +3.0e-01 contra el mejor de GPU)
   c) cruces (N_inf en que empatan; '—' si no hay N_inf > 0):
-     0.5b-base-bf16@cpu       vs 1.5b-base-bf16@gpu       costo        —  JIC(μ de N=1e+05) 1.81e+06
-     0.5b-base-bf16@cpu       vs 1.5b-lora1000-bf16@gpu   costo        —  JIC(μ de N=1e+05) 2.21e+06
-     0.5b-base-bf16@cpu       vs 1.5b-lora8000-bf16@gpu   costo        —  JIC(μ de N=1e+05) 2.21e+06
-     0.5b-lora1000-bf16@cpu   vs 1.5b-base-bf16@gpu       costo 6.47e+03  JIC(μ de N=1e+05) 1.37e+06
-     0.5b-lora1000-bf16@cpu   vs 1.5b-lora1000-bf16@gpu   costo        —  JIC(μ de N=1e+05) 1.77e+06
-     0.5b-lora1000-bf16@cpu   vs 1.5b-lora8000-bf16@gpu   costo        —  JIC(μ de N=1e+05) 1.77e+06
-     0.5b-lora8000-bf16@cpu   vs 1.5b-base-bf16@gpu       costo 5.17e+04  JIC(μ de N=1e+05) 1.22e+06
-     0.5b-lora8000-bf16@cpu   vs 1.5b-lora1000-bf16@gpu   costo 3.51e+04  JIC(μ de N=1e+05) 1.62e+06
-     0.5b-lora8000-bf16@cpu   vs 1.5b-lora8000-bf16@gpu   costo        —  JIC(μ de N=1e+05) 1.62e+06
+     0.5b-base-bf16@cpu       vs 1.5b-base-bf16@gpu       costo        —  JSP(μ de N=1e+05) 1.81e+06
+     0.5b-base-bf16@cpu       vs 1.5b-lora1000-bf16@gpu   costo        —  JSP(μ de N=1e+05) 2.21e+06
+     0.5b-base-bf16@cpu       vs 1.5b-lora8000-bf16@gpu   costo        —  JSP(μ de N=1e+05) 2.21e+06
+     0.5b-lora1000-bf16@cpu   vs 1.5b-base-bf16@gpu       costo 6.47e+03  JSP(μ de N=1e+05) 1.37e+06
+     0.5b-lora1000-bf16@cpu   vs 1.5b-lora1000-bf16@gpu   costo        —  JSP(μ de N=1e+05) 1.77e+06
+     0.5b-lora1000-bf16@cpu   vs 1.5b-lora8000-bf16@gpu   costo        —  JSP(μ de N=1e+05) 1.77e+06
+     0.5b-lora8000-bf16@cpu   vs 1.5b-base-bf16@gpu       costo 5.17e+04  JSP(μ de N=1e+05) 1.22e+06
+     0.5b-lora8000-bf16@cpu   vs 1.5b-lora1000-bf16@gpu   costo 3.51e+04  JSP(μ de N=1e+05) 1.62e+06
+     0.5b-lora8000-bf16@cpu   vs 1.5b-lora8000-bf16@gpu   costo        —  JSP(μ de N=1e+05) 1.62e+06
   d) ruta con B = 4.507e+05 J:
               0 < N_inf ≤   7.61e+04: 1.5b-lora8000-bf16@gpu (r̂ 3.0011)
        7.61e+04 < N_inf ≤   1.19e+05: 1.5b-lora1000-bf16@gpu (r̂ 3.0218)

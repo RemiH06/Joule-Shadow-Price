@@ -1,7 +1,7 @@
 """
 Tabla 5.1 del artículo: JSP contra otras reglas de selección, con los mismos candidatos (búsquedas de EO).
 
-    python articulo/tabla.py            # la imprime y la escribe en docs/articulo.md, entre sus marcas
+    python articulo/tabla.py            # la imprime y la escribe en docs/articulo.md y docs/article.md, entre sus marcas
 
 Todo va en nats de entropía cruzada por ejemplo: los CSV de EO guardan deviance, que es el doble.
 N_inf = 0. Cada regla elige con los datos de validación; las columnas de prueba salen de los modelos que EO
@@ -114,6 +114,21 @@ def en_markdown(dataset: str, t: pd.DataFrame, lp: dict) -> str:
     return "\n".join(filas)
 
 
+INGLES = {
+    "| Regla | Elige | r̂ | E_train (J) | ¿Cabe? | Accuracy | Accuracy en prueba |": "| Rule | Picks | r̂ | E_train (J) | Fits? | Accuracy | Test accuracy |",
+    "nats por J": "nats per J", "Menor riesgo que cabe en B": "Lowest risk that fits in B", "Menor riesgo": "Lowest risk",
+    "Mejor accuracy": "Best accuracy", "(solo logísticas)": "(logistic only)", "C, en J": "C, in J", "C, en mJ": "C, in mJ",
+    "Precio minimax de Ignatov": "Ignatov's minimax price", "JSP, con regla de empate": "JSP, with the tie rule",
+    "JSP, mezcla del LP": "JSP, LP mixture", "| sí |": "| yes |", "sin medir": "not measured", "no aplica": "n/a",
+}
+
+
+def en_ingles(md: str) -> str:
+    for a, b in INGLES.items():
+        md = md.replace(a, b)
+    return md
+
+
 def main() -> None:
     sys.stdout.reconfigure(encoding="utf-8")
     partes = []
@@ -123,11 +138,12 @@ def main() -> None:
         print(partes[-1])
         print(f"\nbrecha {lp['brecha']:.4f}; empatan {lp['empatan']}; λ de Ignatov {lp['lambda']:.4f}; "
               f"r̂ en prueba: {dict(zip(t.nombre, t.r_prueba.round(3)))}\n")
-    ruta = RAIZ / "docs" / "articulo.md"
-    texto = ruta.read_text(encoding="utf-8")
-    antes, resto = texto.split(MARCAS[0])
-    despues = resto.split(MARCAS[1])[1]
-    ruta.write_text(antes + MARCAS[0] + "\n\n" + "\n\n".join(partes) + "\n\n" + MARCAS[1] + despues, encoding="utf-8", newline="\n")
+    tabla = "\n\n".join(partes)
+    for archivo, md in (("articulo.md", tabla), ("article.md", en_ingles(tabla))):
+        ruta = RAIZ / "docs" / archivo
+        antes, resto = ruta.read_text(encoding="utf-8").split(MARCAS[0])
+        despues = resto.split(MARCAS[1])[1]
+        ruta.write_text(antes + MARCAS[0] + "\n\n" + md + "\n\n" + MARCAS[1] + despues, encoding="utf-8", newline="\n")
 
 
 if __name__ == "__main__":

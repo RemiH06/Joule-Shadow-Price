@@ -2,7 +2,7 @@
 
 **Lambda R. Heredia**
 
-Borrador del 13 de diciembre de 2026. Código y datos: <https://github.com/RemiH06/Joule-Shadow-Price>
+Borrador del 13 de diciembre de 2026. Código y datos: <https://github.com/RemiH06/Joule-Shadow-Price> · [English version](article.md)
 
 ## Resumen
 
@@ -87,7 +87,7 @@ Cuatro propiedades se usan en el resto del texto, y sus pruebas están en el ap�
 - **Entrenamiento y uso se cruzan.** Dos modelos cuestan lo mismo en $N^* = (E_b - E_a)/(e_a - e_b)$ predicciones. Antes de ese punto gana el barato de entrenar y después el barato de usar.
 - **Las unidades no importan.** Pasar de J a mJ, o de nats a bits, reescala μ y deja intacta la elección.
 
-Hay un detalle de la figura 1 que es fácil pasar por alto. Con B entre dos vértices, que es lo normal, μ es exactamente la pendiente del segmento que los une, y los dos empatan en JSP. El criterio por sí solo no decide entre ellos. Lo que decide es el presupuesto, porque uno de los dos no cabe, y por eso conviene reportar siempre el precio junto con la brecha y no nada más el nombre del ganador.
+Hay un detalle de la figura 1 que es fácil pasar por alto. Con B entre dos vértices, que es lo normal, μ es exactamente la inclinación del segmento que los une, y los dos empatan en JSP. El criterio por sí solo no decide entre ellos. Lo que decide es el presupuesto, porque uno de los dos no cabe, y por eso conviene reportar siempre el precio junto con la brecha y no nada más el nombre del ganador.
 
 ### 3.4 Varios recursos
 
@@ -246,7 +246,7 @@ El riesgo se predijo con 0.023 nats de error medio y la energía de entrenamient
 
 **Cabezas compartidas.** GQA (Ainslie et al., 2023) es un buen caso para ver qué tan lejos llega cada conteo. Al generar con contexto largo (960 tokens) baja los FLOPs de 7 a 10 % y los bytes de 62 a 85 %, y la energía medida en dos noches baja de 11 a 41 % en los modelos de 8 capas (en uno de 4 capas casi no hay ahorro). Los FLOPs casi no lo ven y los bytes lo exageran, porque el número de operaciones y el trabajo del CPU se quedan iguales. Con contexto corto el signo cambia de una noche a otra y no hay efecto que reportar. En riesgo cuesta entre nada y 0.009 nats. Chkir et al. (2026) encuentran lo mismo por otro lado: al pasar de 128 a 1,800 tokens, la energía por token sube 17 a 18 % en dos modelos sin cabezas compartidas y 3.6 % en uno que las comparte. Chen et al. (2025), contando FLOPs y memoria, también recomiendan menos atención cuando el contexto es largo.
 
-**Lo que esta ley no ve.** Depende solo del número de parámetros, y a igual número no distingue un modelo ancho de uno profundo. La energía sí cobra cada capa, así que si se deja elegir con libertad, JSP se va siempre a lo menos profundo posible. Tuve que limitar la proporción entre ancho y profundidad a lo que se había medido. Bian et al. y Sun et al. resuelven eso con leyes que sí incluyen la forma, y es lo primero que habría que tomarles.
+**Lo que esta ley no ve.** Depende solo del número de parámetros y de tokens, y a igual tamaño no distingue un modelo ancho de uno profundo. La energía sí cobra cada capa, así que si se deja elegir con libertad, JSP se va siempre a lo menos profundo posible. Tuve que limitar la proporción entre ancho y profundidad a lo que se había medido. Bian et al. y Sun et al. resuelven eso con leyes que sí incluyen la forma, y es lo primero que habría que tomarles.
 
 ## 6. Qué tanto creerle a la elección
 
@@ -321,9 +321,9 @@ Hay un conjunto finito de candidatos con riesgo $\hat r_i$ y costo $C_i > 0$, y 
 
 La brecha es $P - \mathrm{LP} \ge 0$. Vale cero cuando alguna solución del programa lineal pone todo el peso en un solo candidato, lo que pasa si B coincide con el costo de un vértice de la envolvente o si la restricción no se activa.
 
-**Proposición 2 (rango de precios).** Sean $h_1,\dots,h_H$ los vértices de la envolvente convexa inferior, ordenados por costo creciente y riesgo decreciente, y $s_j = (\hat r_{h_j} - \hat r_{h_{j+1}})/(C_{h_{j+1}} - C_{h_j})$ las pendientes entre vecinos, con $s_0 = \infty$ y $s_H = 0$. El vértice $h_j$ minimiza JSP si y solo si $s_j \le \mu \le s_{j-1}$. Un candidato fuera de la envolvente nunca es el único minimizador.
+**Proposición 2 (rango de precios).** Sean $h_1,\dots,h_H$ los vértices de la envolvente convexa inferior, ordenados por costo creciente y riesgo decreciente, y $s_j = (\hat r_{h_j} - \hat r_{h_{j+1}})/(C_{h_{j+1}} - C_{h_j})$ las pendientes entre vecinos, en valor absoluto, con $s_0 = \infty$ y $s_H = 0$. El vértice $h_j$ minimiza JSP si y solo si $s_j \le \mu \le s_{j-1}$. Un candidato fuera de la envolvente nunca es el único minimizador.
 
-*Prueba.* Ganarle a $h_{j+1}$ equivale a $\mu \ge s_j$, y ganarle a $h_{j-1}$ equivale a $\mu \le s_{j-1}$. Las pendientes decrecen por convexidad, así que ganarle a los dos vecinos basta para ganarles a todos los vértices. Un punto que no es vértice queda, para cualquier μ, a la altura de alguno o por encima. ∎
+*Prueba.* Ganarle a $h_{j+1}$ equivale a $\mu \ge s_j$, y ganarle a $h_{j-1}$ equivale a $\mu \le s_{j-1}$. Las $s_j$ decrecen por convexidad, así que ganarle a los dos vecinos basta para ganarles a todos los vértices. Un punto que no es vértice queda, para cualquier μ, a la altura de alguno o por encima. ∎
 
 **Proposición 3 (precio y presupuesto).** Si $C_{h_j} < B < C_{h_{j+1}}$, entonces $\mu = s_j$, y los dos vecinos tienen el mismo JSP. Si $B > C_{h_H}$, $\mu = 0$.
 

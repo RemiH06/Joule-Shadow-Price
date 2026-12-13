@@ -1,7 +1,9 @@
 """
 Las seis figuras del artículo, desde los CSV del repo y con los mismos ajustes que usan los docs:
 
-    python articulo/figuras.py [1 2 ...]     # escribe docs/figuras/figN.svg (pide plotly, playwright y Chrome)
+    python articulo/figuras.py [1 2 ...]     # escribe docs/figuras/figN.svg y docs/figuras/en/figN.svg
+
+Pide plotly, playwright y Chrome.
 
 Van sin título: el título y la explicación viven en el pie, dentro de docs/articulo.md. Los r̂ de EO se dividen
 entre 2 para quedar en nats de entropía cruzada, como el resto del artículo.
@@ -9,6 +11,8 @@ entre 2 para quedar en nats de entropía cruzada, como el resto del artículo.
 
 from __future__ import annotations
 
+import json
+import re
 import sys
 from pathlib import Path
 from urllib.parse import unquote
@@ -235,6 +239,38 @@ def fig6() -> go.Figure:
     return fig
 
 
+# Textos de las figuras en inglés. Se comparan completos, para no tocar datos; (patrón, reemplazo).
+INGLES = [(re.compile(a), b) for a, b in (
+    (r"Otros candidatos", "Other candidates"), (r"Envolvente convexa", "Convex hull"), (r"Recta de pendiente −μ", "Line of slope −μ"),
+    (r"Energía de entrenamiento, C \(J\)", "Training energy, C (J)"), (r"r̂ en validación \(nats por ejemplo\)", "Validation r̂ (nats per example)"),
+    (r"(\w+), el mejor que cabe en B", r"\1, the best that fits in B"), (r"brecha de dualidad: (.+) nats", r"duality gap: \1 nats"),
+    (r"Inferencia", "Inference"), (r"Entrenamiento", "Training"), (r"Sin fusionar", "Unfused"), (r"Eficiente en memoria", "Memory-efficient"),
+    (r"GFLOP por secuencia", "GFLOP per sequence"), (r"Energía dinámica por secuencia \(J\)", "Dynamic energy per sequence (J)"),
+    (r"Solo FLOPs", "FLOPs only"), (r"FLOPs \+ bytes \+ operaciones", "FLOPs + bytes + operations"),
+    (r"Atención y bert-mini", "Attention and bert-mini"), (r"Un LLM, sin reajustar", "An LLM, not refitted"), (r"Arquitecturas propias", "My own architectures"),
+    (r"Error relativo medio fuera de muestra \(%\)", "Mean relative error, out of sample (%)"), (r"(\d+) %", r"\1%"),
+    (r"Leer el texto", "Reading the text"), (r"Escribir, 16 a la vez", "Writing, 16 at a time"), (r"Escribir, uno a la vez", "Writing, one at a time"),
+    (r"Gasto de la GPU", "GPU energy"), (r"Gasto del CPU", "CPU energy"), (r"([\d.]+B \w+), en ([CG]PU)", r"\1, on \2"), (r"J por token", "J per token"),
+    (r"Error del modelo, r̂ \(nats por token\)", "Model error, r̂ (nats per token)"), (r"Energía de entrenamiento \(kJ\)", "Training energy (kJ)"),
+    (r"Predicción perfecta", "Perfect prediction"), (r"Modelo completo", "Full model"), (r"85M de parámetros", "85M parameters"),
+    (r"Medido", "Measured"), (r"Predicho", "Predicted"), (r"Lo elige la muestra original", "Chosen by the original sample"), (r"Otros", "Others"),
+    (r"Remuestras en que gana \(%\)", "Resamples won (%)"),
+)]
+
+
+def en_ingles(x):
+    """Copia de la figura (como diccionario) con sus textos en inglés."""
+    if isinstance(x, dict):
+        return {k: en_ingles(v) for k, v in x.items()}
+    if isinstance(x, list):
+        return [en_ingles(v) for v in x]
+    if isinstance(x, str):
+        for patron, nuevo in INGLES:
+            if patron.fullmatch(x):
+                return patron.sub(nuevo, x)
+    return x
+
+
 def exportar(figs: list[go.Figure], rutas: list[Path]) -> None:
     """SVG con Plotly.js en un Chrome de Playwright. Kaleido 1.4 se queda colgado en Windows al cerrar su navegador."""
     with sync_playwright() as p:
@@ -243,14 +279,16 @@ def exportar(figs: list[go.Figure], rutas: list[Path]) -> None:
         pag.add_script_tag(content=get_plotlyjs())
         for fig, ruta in zip(figs, rutas):
             js = "([f, o]) => Plotly.toImage(JSON.parse(f), o)"
-            uri = pag.evaluate(js, [fig.to_json(), dict(format="svg", width=fig.layout.width, height=fig.layout.height)])
-            ruta.write_text(unquote(uri.split(",", 1)[1]), encoding="utf-8", newline="\n")
+            es = fig.to_json()
+            for texto, destino in ((es, ruta), (json.dumps(en_ingles(json.loads(es))), ruta.parent / "en" / ruta.name)):
+                uri = pag.evaluate(js, [texto, dict(format="svg", width=fig.layout.width, height=fig.layout.height)])
+                destino.write_text(unquote(uri.split(",", 1)[1]), encoding="utf-8", newline="\n")
         nav.close()
 
 
 def main() -> None:
     sys.stdout.reconfigure(encoding="utf-8")
-    SALIDA.mkdir(exist_ok=True)
+    (SALIDA / "en").mkdir(parents=True, exist_ok=True)
     ks = [int(a) for a in sys.argv[1:]] or list(range(1, 7))
     figs = [globals()[f"fig{k}"]() for k in ks]
     exportar(figs, [SALIDA / f"fig{k}.svg" for k in ks])

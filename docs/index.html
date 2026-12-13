@@ -1,0 +1,214 @@
+<!DOCTYPE html>
+<html lang="es-MX">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>JSP · Joule Shadow Price</title>
+<meta name="description" content="Una forma de elegir modelos que le cobra a cada uno los Joules que gasta. El precio sale de tu presupuesto de energía.">
+<meta property="og:title" content="Joule Shadow Price">
+<meta property="og:description" content="Una forma de elegir modelos que le cobra a cada uno los Joules que gasta.">
+<meta property="og:type" content="website">
+<meta property="og:locale" content="es_MX">
+<meta name="theme-color" content="#F3DFCF">
+<link rel="icon" href="landing/logo.svg" type="image/svg+xml">
+<link rel="preconnect" href="https://fonts.bunny.net">
+<link rel="stylesheet" href="https://fonts.bunny.net/css?family=six-caps:400|hanken-grotesk:400,500,700|fira-code:400,500">
+<link rel="stylesheet" href="landing/landing.css">
+<script type="importmap">{ "imports": { "three": "./landing/vendor/three.module.min.js" } }</script>
+<script type="module" src="landing/landing.js"></script>
+</head>
+<body>
+<a class="saltar" href="#contenido" data-t="saltar">Ir al contenido</a>
+
+<header class="barra">
+  <a class="marca" href="#inicio" aria-label="JSP, inicio" data-ta="a-marca">
+    <svg viewBox="0 0 40 28" aria-hidden="true"><path class="m-sombra" d="M14 24H38L30 28H8Z"/><path class="m-torre" d="M6 2H14V24H6Z"/></svg>
+    <span>JSP</span>
+  </a>
+  <nav aria-label="Secciones" data-ta="a-nav">
+    <a href="#formula" data-t="nav-formula">La fórmula</a>
+    <a href="#dentro" data-t="nav-dentro">Por dentro</a>
+    <a href="#medido" data-t="nav-medido">Lo medido</a>
+    <a href="#usar" data-t="nav-usar">Usarlo</a>
+  </nav>
+  <div class="iconos">
+  <a class="icono" href="https://github.com/RemiH06/Joule-Shadow-Price" target="_blank" rel="noopener" aria-label="Darle una estrella al repositorio en GitHub" title="Darle una estrella al repositorio en GitHub" data-ta="a-estrella">
+    <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m12 2.6 2.9 6 6.5.9-4.7 4.6 1.1 6.5-5.8-3.1-5.8 3.1 1.1-6.5L2.6 9.5l6.5-.9Z"/></svg>
+  </a>
+  <a class="icono lleno" href="https://github.com/RemiH06" target="_blank" rel="noopener" aria-label="GitHub de RemiH06" title="GitHub de RemiH06" data-ta="a-github">
+    <svg viewBox="-2 -2 20 20" aria-hidden="true"><path d="M8 0C3.58 0 0 3.58 0 8c0 3.54 2.29 6.53 5.47 7.59.4.07.55-.17.55-.38 0-.19-.01-.82-.01-1.49-2.01.37-2.53-.49-2.69-.94-.09-.23-.48-.94-.82-1.13-.28-.15-.68-.52-.01-.53.63-.01 1.08.58 1.23.82.72 1.21 1.87.87 2.33.66.07-.52.28-.87.51-1.07-1.78-.2-3.64-.89-3.64-3.95 0-.87.31-1.59.82-2.15-.08-.2-.36-1.02.08-2.12 0 0 .67-.21 2.2.82.64-.18 1.32-.27 2-.27s1.36.09 2 .27c1.53-1.04 2.2-.82 2.2-.82.44 1.1.16 1.92.08 2.12.51.56.82 1.27.82 2.15 0 3.07-1.87 3.75-3.65 3.95.29.25.54.73.54 1.48 0 1.07-.01 1.93-.01 2.2 0 .21.15.46.55.38A8.01 8.01 0 0 0 16 8c0-4.42-3.58-8-8-8Z"/></svg>
+  </a>
+  <button id="idioma" class="icono" type="button" lang="en" aria-label="Switch to English" title="Switch to English">EN</button>
+  <button id="modo" class="icono modo" type="button" aria-label="Cambiar a modo noche" title="Cambiar a modo noche">
+    <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8"/><path d="M12 4a8 8 0 0 1 0 16Z"/></svg>
+  </button>
+  </div>
+</header>
+
+<main id="contenido">
+<section id="inicio" class="plaza" aria-labelledby="titulo">
+  <div class="escena">
+    <canvas id="plaza" aria-hidden="true"></canvas>
+    <div id="rotulos" aria-hidden="true"></div>
+    <div class="titular">
+      <h1 id="titulo">Joule Shadow Price</h1>
+      <p data-t="lema">Un modelo de lenguaje más grande casi siempre se equivoca menos, pero también gasta más energía. Esto sirve para decidir cuánto de ese gasto vale la pena.</p>
+    </div>
+  </div>
+
+  <div class="mando">
+    <div class="perilla">
+      <label for="precio"><span data-t="l-precio">Precio por Joule</span> <output id="precio-v" for="precio"></output></label>
+      <input id="precio" type="range" min="0" max="1" step="0.002" value="0">
+      <div class="extremos" aria-hidden="true"><span data-t="mediodia">mediodía, gratis</span><span data-t="atardecer">atardecer, carísimo</span></div>
+    </div>
+    <div class="perilla">
+      <label for="uso"><span data-t="l-uso">Tokens que vas a generar</span> <output id="uso-v" for="uso"></output></label>
+      <input id="uso" type="range" min="0" max="6" step="1" value="0">
+      <div class="extremos" aria-hidden="true"><span data-t="ninguno">ninguno</span><span data-t="milmillones">mil millones</span></div>
+    </div>
+    <div class="fallo" aria-live="polite">
+      <p class="gana"><span data-t="gana">Gana</span> <strong id="gana"></strong></p>
+      <p id="gana-d"></p>
+    </div>
+  </div>
+</section>
+
+<section id="formula" class="formula" aria-labelledby="t-formula">
+  <div class="texto">
+    <h2 id="t-formula" data-t="h-formula">Cómo se lee la sombra</h2>
+    <p data-t="formula-1">Cada torre es un modelo de lenguaje que entrené desde cero mientras medía la energía que gastaba la computadora. El lugar donde está parada es su error y su altura son los Joules que costó, así que la más alta de todas es también la que menos se equivoca, y aun así puede no convenirte.</p>
+    <p data-t="formula-2">El precio de la energía inclina el sol. Si la energía fuera gratis el sol caería a plomo, no habría sombras y ganaría la torre con menos error sin importar lo que haya costado; conforme sube el precio las sombras se alargan (las de las torres altas, mucho más) y en algún momento empieza a convenir una chica. Gana la sombra que termina primero, porque su punta marca el valor de JSP.</p>
+    <p data-t="formula-3">Ese precio podría ponerlo yo a mano. Así era la primera versión, con constantes elegidas por mí, y bastaba con cambiar de unidades para que ganara otro modelo. Creo que el precio le toca ponerlo al presupuesto: tú dices cuántos Joules tienes y un programa lineal regresa μ, lo que vale un Joule cuando ya no te sobra ninguno. En economía a eso se le llama precio sombra, y de ahí salió el nombre.</p>
+  </div>
+  <figure>
+    <svg viewBox="0 0 640 400" role="img" aria-labelledby="d-formula">
+      <title id="d-formula" data-t="d-formula">Una torre parada en su error r̂, con altura C. El sol inclinado proyecta una sombra de largo μ por C, y la punta cae en JSP.</title>
+      <path class="s-sol" d="M78 22a26 26 0 1 0 .1 0Z"/>
+      <path class="s-rayo" d="M104 50 530 320"/>
+      <path class="s-sombra" d="M230 320H530V332H230Z"/>
+      <path class="s-torre" d="M170 130H230V320H170Z"/>
+      <path class="s-arcos" d="M178 182v-22a7 7 0 0 1 14 0v22ZM208 182v-22a7 7 0 0 1 14 0v22ZM178 229v-22a7 7 0 0 1 14 0v22ZM208 229v-22a7 7 0 0 1 14 0v22ZM178 276v-22a7 7 0 0 1 14 0v22ZM208 276v-22a7 7 0 0 1 14 0v22ZM178 320v-19a7 7 0 0 1 14 0v19ZM208 320v-19a7 7 0 0 1 14 0v19Z"/>
+      <path class="s-eje" d="M40 332H620M230 332v14M530 332v14M150 130v190M144 130h12M144 320h12"/>
+      <g class="s-txt">
+        <text x="230" y="374" text-anchor="middle">r̂</text>
+        <text x="530" y="374" text-anchor="middle">JSP</text>
+        <text x="130" y="234" text-anchor="end">C</text>
+        <text x="322" y="309" text-anchor="middle">μ · C</text>
+      </g>
+    </svg>
+    <figcaption>
+      <code>JSP = r̂ + μ · C</code>
+      <dl>
+        <div><dt>r̂</dt><dd data-t="dd-r">error con datos que el modelo no vio, en nats por token</dd></div>
+        <div><dt>C</dt><dd data-t="dd-c">Joules de entrenarlo más los de usarlo</dd></div>
+        <div><dt>μ</dt><dd data-t="dd-mu">lo que vale un Joule con tu presupuesto</dd></div>
+      </dl>
+    </figcaption>
+  </figure>
+</section>
+
+<section id="dentro" class="dentro" aria-labelledby="t-dentro">
+  <div class="texto">
+    <h2 id="t-dentro" data-t="h-dentro">Las torres por dentro</h2>
+    <p data-t="dentro-1">Cada piso es una capa del modelo y los anchos están a escala. Las cabezas de atención juntas miden lo mismo que el modelo, y la losa del MLP se sale porque de verdad es unas 2.7 veces más ancha. En algunas torres varias cabezas comparten claves y valores, que es una manera de leer mucho menos de la memoria, aunque el ahorro de energía fue bastante menor y con contextos cortos de plano no se notó.</p>
+    <ul class="clave">
+      <li><i class="k-q"></i><span data-t="k-q">Cabezas de consulta</span></li>
+      <li><i class="k-kv"></i><span data-t="k-kv">Claves y valores, lo que se guarda en caché</span></li>
+      <li><i class="k-mlp"></i><span data-t="k-mlp">MLP</span></li>
+    </ul>
+  </div>
+  <div class="maqueta">
+    <canvas id="torre" role="img" aria-label="Maqueta en tres dimensiones de la arquitectura elegida" data-ta="a-torre"></canvas>
+  </div>
+  <div class="ficha" aria-live="polite">
+    <h3 id="f-nombre"></h3>
+    <p id="f-forma"></p>
+    <dl id="f-datos"></dl>
+    <div id="f-uso"></div>
+  </div>
+  <fieldset class="estante">
+    <legend data-t="h-estante">Las 13 arquitecturas que medí</legend>
+    <div id="estante"></div>
+  </fieldset>
+</section>
+
+<section id="medido" class="medido" aria-labelledby="t-medido">
+  <h2 id="t-medido" data-t="h-medido">Por qué medir en vez de contar</h2>
+  <p class="entrada" data-t="medido-0">Contar operaciones es cómodo, porque el número sale de la arquitectura y nadie tiene que medir nada. Creo que esa comodidad sale cara, por lo menos en los cuatro casos que siguen.</p>
+
+  <article>
+    <div>
+      <h3 data-t="h-atencion">Las mismas operaciones, hasta catorce veces la energía</h3>
+      <p data-t="p-atencion">Son cuatro maneras de calcular la misma atención, todas con la misma cantidad de operaciones. Un criterio que solamente cuenta FLOPs no tiene cómo distinguirlas, y la más cara es precisamente la que PyTorch trae como referencia.</p>
+      <p class="fuente" data-t="n-atencion">RTX 3060, longitud 2,048, solo el paso hacia adelante. Energía dinámica contra la atención sin fusionar.</p>
+    </div>
+    <div class="barras" id="g-atencion"></div>
+  </article>
+
+  <article>
+    <div>
+      <h3 data-t="h-tope">Limitar la tarjeta a 100 W ahorra 31 %</h3>
+      <p data-t="p-tope">Le puse un tope de 100 W a la tarjeta y el mismo bert-mini pasó de gastar 22.0 mJ por reseña a gastar 15.0, aunque tardó 13 % más. Los pesos y las operaciones son idénticos, así que contando nunca me habría enterado.</p>
+      <p class="fuente" data-t="n-tope">bf16, lotes de 256. Para JSP, cada forma de correr un modelo es un candidato más.</p>
+    </div>
+    <div class="barras" id="g-tope"></div>
+  </article>
+
+  <article>
+    <div>
+      <h3 data-t="h-cpu">El procesador también gasta</h3>
+      <p data-t="p-cpu">Mientras la GPU escribe un texto token por token, el CPU sigue trabajando para darle instrucciones. Al principio lo dejé fuera de la cuenta, y resultó que estaba subestimando de 2 a 4.5 veces lo que cuesta cada token.</p>
+      <p class="fuente" data-t="n-cpu">Qwen2.5 de 0.5B y 1.5B en la GPU, un texto a la vez. Joules por token.</p>
+    </div>
+    <div class="barras" id="g-cpu"></div>
+  </article>
+
+  <article>
+    <div>
+      <h3 data-t="h-prediccion">Se puede elegir antes de entrenar</h3>
+      <p data-t="p-prediccion">Entrenar todas las opciones para quedarse con una sola sería gastar justo la energía que me quería ahorrar. Por eso predije lo que iban a costar seis entrenamientos y después los corrí para ver qué tan mal andaba: el modelo completo falló 5.7 % en promedio, y contando solo FLOPs habría fallado 20 %.</p>
+      <p class="fuente" data-t="n-prediccion">La elección salió a medias: una de las dos que comprobé se pasó del presupuesto por 0.7 % y la otra por 9 %, empatada en error con su rival.</p>
+    </div>
+    <div class="barras" id="g-prediccion"></div>
+  </article>
+</section>
+
+<section id="usar" class="usar" aria-labelledby="t-usar">
+  <div class="texto">
+    <h2 id="t-usar" data-t="h-usar">Cómo usarlo</h2>
+    <p data-t="usar-1">Es una librería de Python. Necesita el error y los Joules de cada candidato, además de tu presupuesto, y regresa el precio, la mezcla óptima y el mejor modelo único que te alcanza.</p>
+    <p class="ligas">
+      <a class="boton" href="https://github.com/RemiH06/Joule-Shadow-Price" data-t="codigo">Ver el código</a>
+      <a class="boton contorno" href="https://github.com/RemiH06/Joule-Shadow-Price" target="_blank" rel="noopener"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m12 2.6 2.9 6 6.5.9-4.7 4.6 1.1 6.5-5.8-3.1-5.8 3.1 1.1-6.5L2.6 9.5l6.5-.9Z"/></svg><span data-t="estrella">Darle una estrella</span></a>
+      <a href="https://github.com/RemiH06/Joule-Shadow-Price/blob/main/docs/i3_marco.md" data-t="derivacion">Leer la derivación</a>
+    </p>
+  </div>
+  <div class="codigo" tabindex="0" role="region" aria-label="Ejemplo de código" data-ta="a-ejemplo">
+<pre><code data-t="ejemplo">from jsp import Candidate, compare, shadow_price
+
+modelos = [
+    Candidate("chico",   risk=1.84, cost_joules=92e3),
+    Candidate("mediano", risk=1.57, cost_joules=493e3),
+    Candidate("grande",  risk=1.45, cost_joules=1.8e6),
+]
+
+sp = shadow_price(modelos, budget_joules=500e3)
+sp.mu                      <i># lo que vale un Joule</i>
+sp.best_single.name        <i># "mediano"</i>
+compare(modelos, sp.mu)    <i># todos, del mejor al peor</i></code></pre>
+  </div>
+  <div class="limites">
+    <h3 data-t="h-limites">Lo que ya existía y lo que falta</h3>
+    <p data-t="limites-1">Sumarle al error un costo de cómputo con un multiplicador ya lo había hecho <a href="https://doi.org/10.1063/5.0142248">Moussa en 2023</a>, y juntar el entrenamiento con el uso lo hicieron <a href="https://arxiv.org/abs/2401.00448">Sardana y colegas en 2024</a>. Creo que lo que sí aporta JSP es juntar eso con energía medida y con un precio que sale del presupuesto (busqué y no encontré a nadie más, pero tampoco puedo asegurar que no exista).</p>
+    <p data-t="limites-2">Todo lo medí en una sola computadora de escritorio con una RTX 3060, y las torres aprendieron a escribir con cuentos sintéticos. En otro equipo las cifras van a ser otras, y todavía no sé qué tan distintas.</p>
+  </div>
+</section>
+</main>
+
+<footer>
+  <p data-t="hecho">Hecho por <a href="https://github.com/RemiH06">RemLam</a>. Código con licencia AGPL v3.</p>
+  <p class="enlaces"><a href="https://github.com/RemiH06/Joule-Shadow-Price" data-t="repo">Repositorio</a> <a href="https://github.com/RemiH06/Joule-Shadow-Price/blob/main/docs/literatura.md" data-t="literatura">Literatura</a> <a href="https://github.com/RemiH06/Joule-Shadow-Price/blob/main/docs/i6_arquitectura.md" data-t="datos">Datos de la plaza</a> <a href="https://threejs.org">Three.js (MIT)</a></p>
+</footer>
+</body>
+</html>

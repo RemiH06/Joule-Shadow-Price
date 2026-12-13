@@ -72,8 +72,8 @@ y Qiu, 2015) y porque la v2 ya no es un criterio de información. La fórmula no
 ## Instalación
 
 ```bash
-git clone https://github.com/RemiH06/FLOPs-Information-Criterion.git
-cd FLOPs-Information-Criterion
+git clone https://github.com/RemiH06/Joule-Shadow-Price.git
+cd Joule-Shadow-Price
 pip install -e .               # numpy y scipy
 pip install -e ".[energy]"     # psutil y nvidia-ml-py: medir energía en GPU NVIDIA
 pip install -e ".[torch]"      # torch: contar FLOPs

@@ -24,7 +24,7 @@ empate; las reglas robusta y esperada coinciden cuando N_inf es determinista.
 |---|---|---|
 | Muestra de validación | r̂ | deviance por ejemplo; error pareado entre modelos |
 | Semilla y no determinismo de la GPU | r̂ | reentrenar (prueba de EO, reentreno de I4) |
-| Medición de energía | C | CV de repetir la medición en EO (2 a 12 %) |
+| Medición de energía | C | dispersión robusta de repetir la medición en EO (mediana de 5 % en smoking y 2.4 % en IMDb) |
 | Predicciones futuras | C, a través de N_inf | distribución de N_inf, tres reglas |
 | Búsqueda | qué candidatos existen | varias semillas del muestreador |
 
@@ -36,7 +36,8 @@ hereda la incertidumbre de r̂ y C a través del LP.
 
 ### 1.1 Diferencia pareada
 
-r̂_i es la media de las deviances por ejemplo d_{ji} en n ejemplos de validación. Todos los
+r̂_i es la media de las deviances por ejemplo d_{ji} en n ejemplos de validación (nats de
+deviance, 2 × entropía cruzada; así van los r̂, μ y Δ de este documento). Todos los
 candidatos se evalúan en los mismos ejemplos, así que la diferencia contra el ganador w se
 estima con las diferencias por ejemplo:
 
@@ -80,7 +81,7 @@ siguiente (mlp41) ya no empata.
 mlp52 (9.4 J), mlp53, mlp34 y mlp27. mlp26 y mlp52 empatan exactamente (Δ = 1e-15): es el
 hallazgo de I3, con B entre dos vértices el μ del LP hace empatar a los vecinos. La regla
 de un EE rompe ese empate hacia el más barato, mlp52, que también es el vértice que cabe en
-B. El modelo único de EO, mlp51 (17.7 J), queda a 0.0066 con EE 0.0042: no empata con el
+B. El modelo único de EO, mlp51 (17.7 J), queda a 0.0066 con EE 0.0049: no empata con el
 ganador de JSP, porque elegir el de menor r̂ que cabe no es lo mismo que minimizar JSP.
 
 **IMDb con μ = 0.** Gana mlp16 (MLP sobre TF-IDF, 106 J, r̂ 0.456). Tres distilbert
@@ -91,11 +92,15 @@ distilbert sí ganó (0.439 contra 0.467): la validación de 5,000 ejemplos no a
 separarlos.
 
 **IMDb con el μ del LP (B = 30 J, μ = 0.00379).** mlp35 (9.5 J) y mlp37 (34.8 J)
-empatan exactamente (vecinos en la envolvente, como en smoking); mlp13 también empata, pero
-por su energía: una de sus tres repeticiones en EO midió 50.7 J contra ~14 J de las
-otras, y ese valor atípico infla su CV y su EE. La regla de un EE elige mlp35. Un solo
-atípico basta para abrir un empate: el CV de energía conviene estimarlo con una medida
-robusta (mediana de desviaciones absolutas) o con más repeticiones.
+empatan exactamente (vecinos en la envolvente, como en smoking) y nadie más. La regla de un
+EE elige mlp35.
+
+**Corrección (2026-12-13).** La primera versión estimaba el CV de la energía con la desviación
+estándar, y dos modelos tenían una repetición contaminada: mlp13 midió 50.7 J contra ~14 J de
+las otras, y mlp29 de smoking 171 J contra ~59 J (la primera medición de aquella sesión). Salían
+CV de 80 y 62 %. Con eso mlp13 empataba en IMDb, y mlp29, que cuesta 53 J, ganaba el 8 % de las
+remuestras con B = 20 J. Ahora el CV es 1.4826·MAD / mediana. Las elecciones (mlp52 y mlp35) no
+cambiaron; los empates, el bootstrap y el intervalo de μ de abajo ya son los nuevos.
 
 ### 1.3 Semilla contra muestra de validación
 
@@ -158,30 +163,31 @@ Con cientos de ejemplos habría que revisarlo.
 ## 2. Bootstrap de la decisión completa
 
 `bootstrap_selection` remuestrea los ejemplos de validación (las mismas filas para todos
-los modelos), multiplica cada costo por ruido lognormal con su CV medido, y resuelve el LP
+los modelos), multiplica cada costo por ruido lognormal con su CV robusto, y resuelve el LP
 en cada remuestra. 1,000 remuestras por dataset.
 
 | | Smoking, B = 20 J | IMDb, B = 30 J |
 |---|---|---|
 | μ puntual | 0.00122 | 0.00379 |
-| μ, intervalo de 90 % | [0.00012, 0.00166] | [0.00288, 0.00427] |
+| μ, intervalo de 90 % | [0.00018, 0.00156] | [0.00320, 0.00439] |
 | Modelo único de EO | mlp51 | mlp13 |
-| Frecuencia con que gana | mlp26 30 %, mlp51 24 %, mlp53 16 %, mlp27 10 %, otros 20 % | mlp13 61 %, mlp35 39 % |
-| Frecuencia en la envolvente | mlp52 85 %, mlp34 52 %, mlp26 52 %, mlp29 34 % | mlp16 y mlp37 100 %, log2 64 %, mlp35 62 % |
+| Frecuencia con que gana | mlp26 34 %, mlp51 28 %, mlp53 19 %, mlp27 8 %, otros 11 % | mlp13 67 %, mlp35 33 % |
+| Frecuencia en la envolvente | mlp52 86 %, mlp45 74 %, mlp34 63 %, mlp26 60 % | mlp16, mlp35 y mlp37 100 %, log2 71 % |
 
 Tres lecturas:
 
 - **El modelo único es inestable; la envolvente no tanto.** En smoking, el modelo único
-  que elegía EO (mlp51) gana en una de cada cuatro remuestras y casi nunca está en la
-  envolvente (0.3 %). Elegir "el de menor r̂ que cabe en B" amplifica el ruido, porque
+  que elegía EO (mlp51) gana en el 28 % de las remuestras y casi nunca está en la
+  envolvente (0.8 %). Elegir "el de menor r̂ que cabe en B" amplifica el ruido, porque
   cerca del presupuesto hay muchos candidatos casi iguales. La envolvente y la regla de un
   EE sobre JSP son más estables.
 - **μ tiene un intervalo ancho cuando la frontera es plana.** En smoking el intervalo de
-  90 % cubre un orden de magnitud: con varios candidatos cerca de B, la pendiente de la
+  90 % cubre casi un orden de magnitud: con varios candidatos cerca de B, la pendiente de la
   envolvente cambia de vecino a vecino entre remuestras. En IMDb, con la frontera más
-  curva, μ se mueve ±25 %.
-- **En IMDb la elección es un empate de dos.** mlp13 y mlp35 se reparten las victorias,
-  igual que en la tabla de empates.
+  curva, μ se mueve ±16 %.
+- **En IMDb el modelo único se reparte entre dos.** mlp13 gana dos de cada tres remuestras y
+  mlp35 la otra, porque sus r̂ difieren en 0.002 nats. La envolvente no duda: mlp35 está siempre y
+  mlp13 casi nunca (0.3 %).
 
 ## 3. N_inf incierto
 

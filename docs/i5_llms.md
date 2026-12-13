@@ -94,7 +94,8 @@ sdpa, J por token, energía total:
 - **El lote es la perilla más grande**: lote 16 cuesta 11 a 14 veces menos por token que
   lote 1. Es el mismo hallazgo de bert-mini en I2 (lote 1 cuesta 4 a 10× más), amplificado
   porque la decodificación es secuencial.
-- **int8 de bitsandbytes es el peor en todo**: 2 a 2.8× la energía de bf16 y peor r̂. Es
+- **int8 de bitsandbytes es el peor en todo**: 2 a 2.8× la energía de bf16 al
+  decodificar (en prefill, 1.4 a 2.1×) y peor r̂. Es
   más lento (0.22 s por token con lote 1 contra 0.04) a menos potencia (23 a 30 W).
 - **nf4 solo ahorra donde manda el tráfico de pesos**: 1.5B con lote 1, −13 % (2.64 contra
   3.05 J). Con lote 16 o en 0.5B cuesta 4 a 10 % más que bf16: el ahorro de bytes no paga
@@ -140,7 +141,8 @@ Precio sombra y empates (EE pareado de las reseñas):
 - Con N_inf = 3e6, el μ del LP hace empatar a los dos vecinos de la envolvente (0.5B y
   1.5B, ambos con LoRA 1k), como en EO (I3). La regla de un EE elige el 0.5B.
 - **La brecha de dualidad es grande cuando la envolvente salta de tamaño**: 0.118 nats por
-  token, contra 0.009 en EO. Los tamaños de LLM son discretos y lejanos (0.5B, 1.5B), así
+  token. En EO, en las mismas unidades (entropía cruzada, la mitad de la deviance que usan I3 e
+  I4), fue de 0.005 en smoking y 0.038 en IMDb. Los tamaños de LLM son discretos y lejanos (0.5B, 1.5B), así
   que entre dos vértices hay mucho r̂ que el modelo único no alcanza.
 - **En un LLM la mezcla del LP se puede servir: es un enrutador.** Mandar el 52 % de los
   tokens al 0.5B y el 48 % al 1.5B logra el r̂ del LP (3.184 contra 3.303 del mejor modelo
@@ -165,7 +167,7 @@ de I5, por llamada:
 | decod. lote 16 | 92 a 190 | +44 a +60 % | −78 a −89 % |
 | decod. lote 1 | 79 a 145 | +50 a +66 % | −98 a −99 % |
 
-MAPE: modelo físico 49 %, solo FLOPs 68 %.
+MAPE: modelo físico 49 %, solo FLOPs 68 %. FLOPs y bytes, sin el término por operación, 32 %.
 
 - **FLOPs falla por dos órdenes de magnitud justo donde está el costo de un LLM**:
   decodificar con lote 1 predice 0.7 J contra 79 a 86 J medidos (120×). En prefill (régimen

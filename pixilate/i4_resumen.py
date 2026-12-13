@@ -63,14 +63,19 @@ def matriz(dataset: str) -> tuple[np.ndarray, pd.DataFrame]:
 
 
 def cv_energia(dataset: str) -> pd.Series:
-    """CV de E_train por trial al repetir la medición en EO."""
+    """
+    Dispersión relativa de E_train por trial al repetir la medición en EO: 1.4826·MAD / mediana. Robusta a
+    propósito: con la desviación estándar, una sola repetición contaminada (mlp29 en smoking, mlp13 en IMDb)
+    daba CV de 62 y 80 %.
+    """
     tablas = []
     for familia in datos.FAMILIAS:
         ruta = datos.EO / f"{dataset}-{familia}-repeticiones.csv"
         if ruta.exists():
             r = pd.read_csv(ruta)
             g = r.groupby("number")["e_train"]
-            tablas.append((g.std() / g.mean()).rename(lambda n: familia[:3] + str(n)))
+            mad = g.apply(lambda e: (e - e.median()).abs().median())
+            tablas.append((1.4826 * mad / g.median()).rename(lambda n: familia[:3] + str(n)))
     return pd.concat(tablas)
 
 

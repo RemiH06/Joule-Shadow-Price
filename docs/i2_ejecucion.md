@@ -34,7 +34,8 @@ Datos en `pixilate/resultados/i2_*`, scripts en `pixilate/i2_bert.py`,
   Son 18 configuraciones por tope. La sesión SSH de Pixilate es de administrador, y el
   script regresa el tope al original aunque algo falle.
 - **Riesgo:** r̂ es la deviance binaria media sobre las 5 k reseñas de validación, una
-  vez por precisión y atención. El lote y el tope no cambian la salida.
+  vez por precisión y atención. El lote y el tope no cambian la salida. Los r̂ y μ de este
+  documento están en nats de deviance (2 × entropía cruzada), como en EO.
 
 ## Protocolo de medición
 

@@ -16,6 +16,8 @@
 
 ---
 
+**[Verlo en una página, con 25 modelos en 3D](https://remih06.github.io/Joule-Shadow-Price/)** (español e inglés)
+
 ## Qué es JSP
 
 **JSP (Joule Shadow Price)** es un criterio de selección de modelos que pondera el
@@ -32,7 +34,9 @@ C(m)   = E_train + N_inf·e_inf
 ```
 
 - `r̂`: riesgo por ejemplo fuera de muestra (deviance media, en nats por ejemplo).
-  Por ejemplo, no total, para que μ no dependa del tamaño de validación.
+  Por ejemplo, no total, para que μ no dependa del tamaño de validación. La deviance es 2 veces
+  la entropía cruzada: se puede usar cualquiera de las dos, que la elección es la misma y μ y la
+  brecha cambian por ese factor, pero hay que decir cuál.
 - `JSP` está en las mismas unidades que `r̂`: nats por ejemplo.
 - `C`: costo energético del ciclo de vida, en Joules. `N_inf` son las predicciones esperadas:
   con `N_inf = 0` el análisis es solo de entrenamiento.

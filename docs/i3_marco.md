@@ -11,7 +11,7 @@ Tiene tres partes:
 3. Qué se puede decir sobre la envolvente: dualidad, rangos de μ, ruta de N_inf y cruces.
 
 Notación: hay m candidatos ya medidos. El candidato i tiene riesgo $\hat r_i$ (deviance
-media de validación, en nats por ejemplo), energía de entrenamiento $E_i$ (J), energía
+media de validación, en nats por ejemplo; es 2 × la entropía cruzada, ver 2.1), energía de entrenamiento $E_i$ (J), energía
 por predicción $e_i$ (J) y costo de ciclo de vida $C_i = E_i + N_{\inf}\,e_i$. El
 presupuesto es $B$ (J).
 
